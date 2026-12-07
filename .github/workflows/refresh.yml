@@ -1,0 +1,47 @@
+name: Refresh seat data
+
+on:
+  schedule:
+    - cron: '0 */3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Fetch seat data
+        run: |
+          python fetch.py \
+            --theatres 7402,7130,7199,7400,7406,7260,7420,7408,7213,7404,7298,7115,7405,7411,7122,7273,7123,7312,7285 \
+            --out /tmp/raw.json
+
+      - name: Merge and compact
+        run: python merge.py gta/data.js /tmp/raw.json
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: gta
+
+      - id: deploy
+        uses: actions/deploy-pages@v4

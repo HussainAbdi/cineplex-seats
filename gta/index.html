@@ -1,0 +1,254 @@
+<title>Doomsday Seat Finder GTA</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work tool, dense and exact
+   IDEA a box-office seating chart: every showtime's actual house, drawn small, side by side
+   PICTURE the wall of mini seat maps, the sweet spot and the party block marked on each
+   COLOUR white ground, ink #10131a, prussian #0b4f8a for good seats, carmine #c1121f for the party block
+   TYPE Literata 600 display + Inter text
+   LAYOUT title and figures across the top, sticky controls, then one row of maps per date; phone stacks tiles two-up */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1217);--ink:light-dark(#10131a,#e8eaef);--mute:light-dark(#5b6170,#9aa1b1);--line:light-dark(#e3e5ea,#262b35);--panel:light-dark(#f6f7f9,#161a22);--occ:light-dark(#d9dce2,#2c313c);--free:light-dark(#9fb6cf,#4b627c);--good:light-dark(#0b4f8a,#5ea2e6);--party:light-dark(#c1121f,#ff5a66);--screen:light-dark(#10131a,#c9ced8)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;margin:0}
+.band{padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1320px;margin:0 auto}
+header.band{padding-block:28px 18px}
+h1{font:600 clamp(30px,4.4vw,46px)/1.05 Literata,Georgia,serif;letter-spacing:-.02em;margin:0 0 8px}
+.lede{font-size:16px;max-width:68ch;margin:0}
+.lede b{color:var(--party)}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:10px;margin-top:18px;max-width:760px}
+.fig1{border-top:2px solid var(--ink);padding-top:6px}
+.fig1 strong{display:block;font:600 30px/1.1 Literata,Georgia,serif}
+.fig1 span{color:var(--mute);font-size:13px}
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px);border-block:1px solid var(--line);padding-block:10px}
+body::before{content:"";position:fixed;inset:0 0 auto 0;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:6}
+.ctl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.ctl label{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mute)}
+.ctl input[type=number],.ctl select{font:16px Inter,system-ui,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--mute);border-radius:6px;padding:6px 8px;min-height:40px}
+.ctl input[type=number]{width:4.5em}
+.seg{display:inline-flex;border:1px solid var(--mute);border-radius:6px;overflow:hidden}
+.seg button{font:500 14px Inter,system-ui,sans-serif;background:var(--bg);color:var(--ink);border:0;padding:0 14px;min-height:40px;cursor:pointer}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.key{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin-left:auto}
+.key i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+main.band{padding-block:8px 40px}
+h2{font:600 26px/1.1 Literata,Georgia,serif;letter-spacing:-.01em;margin:28px 0 2px}
+.day{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:12px;padding-block:16px;border-bottom:1px solid var(--line)}
+.dlabel strong{display:block;font:600 22px/1.1 Literata,Georgia,serif}
+.dlabel span{font-size:13px;color:var(--mute)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:12px}
+.tile{display:block;color:inherit;text-decoration:none;border:1px solid var(--line);border-radius:8px;padding:10px;background:var(--bg)}
+.tile:hover,.tile:focus-visible{border-color:var(--good);outline:none}
+.tile.hit{border-color:var(--party);box-shadow:inset 0 0 0 1px var(--party)}
+.thead{display:flex;align-items:baseline;gap:8px;margin-bottom:6px}
+.thead strong{font:600 20px/1 Literata,Georgia,serif;white-space:nowrap}
+.pill{font-size:12px;font-weight:600;padding:1px 7px;border-radius:99px;border:1px solid currentColor;white-space:nowrap}
+.aud{margin-left:auto;font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.map{display:block;width:100%;height:auto}
+.mapslot{width:100%}
+h2.th{border-top:3px solid var(--ink);padding-top:14px;margin-top:40px;scroll-margin-top:120px}
+h2.th::before,.cur::before{content:"";display:inline-block;width:0;height:0;border-block:.32em solid transparent;border-left:.55em solid var(--party);margin-right:.4em;vertical-align:.08em}
+h2.th .city,.cur .city{font:400 15px Inter,system-ui,sans-serif;color:var(--mute)}
+.cur{font:600 26px/1.1 Literata,Georgia,serif;letter-spacing:-.01em;margin-top:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stats{font-size:13px;margin-top:6px;line-height:1.45}
+.stats .g{color:var(--good);font-weight:600}
+.stats .p{color:var(--party);font-weight:600}
+.stats .m{color:var(--mute)}
+.go{display:block;margin-top:6px;font-size:13px;font-weight:600;color:var(--good)}
+.empty{color:var(--mute);padding:24px 0}
+details{margin-top:32px;border-top:2px solid var(--ink);padding-top:10px}
+summary{font:600 20px Literata,Georgia,serif;cursor:pointer}
+.links{columns:3 260px;font-size:14px;margin-top:10px}
+.links div{break-inside:avoid;margin-bottom:10px}
+.links a{color:var(--good)}
+.note{font-size:13px;color:var(--mute);margin-top:14px;max-width:80ch}
+@media(max-width:600px){.day{grid-template-columns:1fr}.tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.tile{padding:7px}.thead strong{font-size:17px}.aud{display:none}.key{margin-left:0}}
+</style>
+
+<header class="band"><div class="wrap">
+  <h1>Avengers: Doomsday seat finder, GTA</h1>
+  <p class="lede" id="lede">Loading showtimes…</p>
+  <div class="figs" id="figs"></div>
+</div></header>
+
+<div class="bar band" id="bar"><div class="wrap ctl">
+  <label for="party">Party size <input id="party" type="number" min="1" max="12" value="5"></label>
+  <div class="seg" id="fmt" role="group" aria-label="Format">
+    <button data-v="all" aria-pressed="true">All</button><button data-v="3D" aria-pressed="false">3D</button><button data-v="2D" aria-pressed="false">2D</button>
+  </div>
+  <div class="seg" id="tags" role="group" aria-label="Format tags"></div>
+  <label for="only"><input id="only" type="checkbox"> Only showtimes with a sweet-spot block for my party</label>
+  <label for="theatre" id="theatreWrap" hidden>Theatre <select id="theatre"></select></label>
+  <div class="key"><span><i style="background:var(--party)"></i>Best party block</span><span><i style="background:var(--good)"></i>Sweet-spot seat free</span><span><i style="background:var(--free)"></i>Free</span><span><i style="background:var(--occ)"></i>Taken</span></div>
+</div><div class="wrap cur" id="cur" style="visibility:hidden">&nbsp;</div></div>
+
+<main class="band"><div class="wrap">
+  <div id="out"></div>
+  <details id="linkbox"><summary>All preview links</summary><div class="links" id="links"></div></details>
+  <p class="note" id="note"></p>
+</div></main>
+
+<script src="analysis.js"></script>
+<script src="data.js"></script>
+<script>
+{
+const D = window.DATA, A = window.SeatAnalysis;
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $ = id => document.getElementById(id);
+const st = { party: 5, fmt: 'all', only: false, theatre: 'all', tags: new Set() };
+const TAGS = ['UltraAVX'];
+const hasTag = (s, t) => (' ' + s.experience + ' ').includes(' ' + t + ' ');
+const day = d => new Date(d + 'T12:00:00');
+const wk = d => day(d).toLocaleDateString('en-CA', { weekday: 'short' });
+const md = d => day(d).toLocaleDateString('en-CA', { month: 'short', day: 'numeric' });
+const tm = s => { const [h, m] = s.slice(11, 16).split(':').map(Number); return `${(h + 11) % 12 + 1}:${String(m).padStart(2, '0')}${h < 12 ? 'am' : 'pm'}`; };
+const fmtOf = s => s.is3D ? '3D' : '2D';
+const expOf = s => {
+  const base = s.experience.split(' ').filter(w => !['3D', 'Laser', 'Projection', 'Dolby', 'Atmos', 'Recliner', 'Regular'].includes(w)).join(' ');
+  return `${base || 'Regular'} ${fmtOf(s)}`;
+};
+
+for (const L of Object.values(D.layouts)) A.prepare(L);
+for (const s of D.shows) s.available = s.available.map(i => typeof i === 'number' ? D.layouts[s.layoutKey].seats[i][0] : i);
+
+const tids = Object.keys(D.theatres);
+const cityOf = t => D.cities[t];
+if (tids.length > 1) {
+  $('theatreWrap').hidden = false;
+  $('theatre').innerHTML = '<option value="all">All theatres</option>' + D.cityOrder.map(c => {
+    const ts = tids.filter(t => cityOf(t) === c).sort((a, b) => D.theatres[a].localeCompare(D.theatres[b]));
+    const all = ts.length > 1 ? `<option value="city:${esc(c)}">All of ${esc(c)} (${ts.length})</option>` : '';
+    return `<optgroup label="${esc(c)}">${all}${ts.map(t => `<option value="${esc(t)}">${esc(D.theatres[t])}</option>`).join('')}</optgroup>`;
+  }).join('');
+}
+const matchT = s => st.theatre === 'all' || String(s.theatreId) === st.theatre || st.theatre === 'city:' + cityOf(String(s.theatreId));
+
+const mapAspect = L => { const b = L._bounds; return `${(b.xmax - b.xmin + 1.2).toFixed(2)} / ${(b.ymax - b.ymin + 3.2).toFixed(2)}`; };
+let pending = [], io = null, heads = [], curName = null, ticking = false;
+
+function updateCur() {
+  ticking = false;
+  const line = $('bar').getBoundingClientRect().bottom + 4;
+  let h = null;
+  for (const x of heads) { if (x.getBoundingClientRect().top <= line) h = x; else break; }
+  const name = h ? h.dataset.name : null;
+  if (name === curName) return;
+  curName = name;
+  const el = $('cur');
+  el.style.visibility = h ? 'visible' : 'hidden';
+  if (h) el.innerHTML = `${esc(h.dataset.name)} <span class="city">${esc(h.dataset.city)}</span>`;
+}
+addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(updateCur); } }, { passive: true });
+
+function mapSvg(L, res) {
+  const b = L._bounds, pad = 0.6, top = 2.2;
+  const w = b.xmax - b.xmin + 2 * pad, h = b.ymax - b.ymin + 1 + top;
+  const free = new Set(res.freeIds);
+  const rects = L._seats.map(s => {
+    const c = res.block && res.block.ids.has(s.id) ? 'var(--party)' : res.goodIds.has(s.id) ? 'var(--good)' : free.has(s.id) ? 'var(--free)' : 'var(--occ)';
+    const sw = s.w * 0.82;
+    return `<rect x="${(s.x - b.xmin + pad - sw / 2).toFixed(2)}" y="${(s.y - b.ymin + top).toFixed(2)}" width="${sw.toFixed(2)}" height=".8" rx=".15" fill="${c}"/>`;
+  }).join('');
+  return `<svg class="map" viewBox="0 0 ${w.toFixed(2)} ${h.toFixed(2)}" role="img" aria-label="Seat map"><rect x="${(w * 0.15).toFixed(2)}" y=".2" width="${(w * 0.7).toFixed(2)}" height=".45" rx=".2" fill="var(--screen)"/>${rects}</svg>`;
+}
+
+function render() {
+  const shows = D.shows.filter(s => matchT(s) &&(st.fmt === 'all' || fmtOf(s) === st.fmt) && [...st.tags].every(t => hasTag(s, t)));
+  const rows = shows.map(s => {
+    const L = D.layouts[s.layoutKey];
+    const r = A.analyze(L, s.available, { party: st.party });
+    r.freeIds = s.available;
+    return { s, r, L, hit: r.block && r.block.rating === 'good', ok: r.block && r.block.rating === 'ok' };
+  });
+  const anyFree = rows.filter(x => x.r.goodCount > 0);
+  const hits = rows.filter(x => x.hit);
+
+  const first = hits.reduce((a, b) => !a || b.s.start < a.s.start ? b : a, null);
+  $('lede').innerHTML = first
+    ? `<b>${hits.length}</b> of ${rows.length} showtimes still have ${st.party} seats together in the sweet spot. Earliest: <b>${esc(wk(first.s.date))} ${esc(md(first.s.date))}, ${esc(tm(first.s.start))} ${esc(expOf(first.s))}</b>${tids.length > 1 ? ' at ' + esc(D.theatres[first.s.theatreId]) : ''} (${esc(first.r.block.labels[0])}–${esc(first.r.block.labels.at(-1))}).`
+    : `None of the ${rows.length} showtimes has ${st.party} seats together in the sweet spot right now. Try a smaller party or check the closest options below.`;
+  $('figs').innerHTML = [
+    [rows.length, 'showtimes'],
+    [anyFree.length, 'with at least 1 sweet-spot seat free'],
+    [hits.length, `with a sweet-spot block of ${st.party}`],
+    [rows.filter(x => x.ok).length, `with an OK block of ${st.party}`],
+  ].map(([n, l]) => `<div class="fig1"><strong>${n}</strong><span>${esc(l)}</span></div>`).join('');
+
+  const vis = st.only ? hits : rows;
+  const byT = new Map();
+  for (const x of vis) {
+    const t = x.s.theatreId;
+    if (!byT.has(t)) byT.set(t, new Map());
+    const m = byT.get(t);
+    if (!m.has(x.s.date)) m.set(x.s.date, []);
+    m.get(x.s.date).push(x);
+  }
+  let html = '';
+  pending = [];
+  for (const [t, dates] of byT) {
+    html += `<h2 class="th" data-name="${esc(D.theatres[t])}" data-city="${esc(cityOf(String(t)))}">${esc(D.theatres[t])} <span class="city">${esc(cityOf(String(t)))}</span></h2>`;
+    for (const [d, xs] of dates) {
+      const nHit = xs.filter(x => x.hit).length;
+      html += `<section class="day"><div class="dlabel"><strong>${esc(wk(d))} ${esc(md(d))}</strong><span>${xs.length} show${xs.length > 1 ? 's' : ''}${nHit ? ` · ${nHit} with a block` : ''}</span></div><div class="tiles">`;
+      for (const { s, r, L, hit, ok } of xs) {
+        const blk = r.block ? `${r.block.labels[0]}–${r.block.labels.at(-1)}` : '';
+        const blockLine = !r.block ? `<span class="m">No ${st.party} seats together</span>`
+          : hit ? `<span class="p">Block of ${st.party}: ${esc(blk)}</span>`
+          : `<span class="m">Best block of ${st.party}: ${esc(blk)}${ok ? ' (OK)' : ' (poor)'}</span>`;
+        html += `<a class="tile${hit ? ' hit' : ''}" href="${esc(s.link)}" target="_blank" rel="noopener">
+          <div class="thead"><strong>${esc(tm(s.start))}</strong><span class="pill">${esc(expOf(s))}</span><span class="aud">${esc(s.auditorium)}</span></div>
+          <div class="mapslot" data-k="${pending.push({ L, r }) - 1}" style="aspect-ratio:${mapAspect(L)}"></div>
+          <div class="stats">${r.goodCount ? `<span class="g">${r.goodCount} sweet-spot seat${r.goodCount > 1 ? 's' : ''}</span>` : '<span class="m">Sweet spot full</span>'} <span class="m">· ${r.available} free</span><br>${blockLine}</div>
+          <span class="go">Preview seats ↗</span></a>`;
+      }
+      html += '</div></section>';
+    }
+  }
+  $('out').innerHTML = html || '<p class="empty">No showtimes match these filters.</p>';
+  if (io) io.disconnect();
+  io = new IntersectionObserver(entries => {
+    for (const e of entries) {
+      if (!e.isIntersecting) continue;
+      const p = pending[+e.target.dataset.k];
+      e.target.innerHTML = mapSvg(p.L, p.r);
+      io.unobserve(e.target);
+    }
+  }, { rootMargin: '600px 0px' });
+  for (const el of $('out').querySelectorAll('.mapslot')) io.observe(el);
+  heads = [...$('out').querySelectorAll('h2.th')];
+  updateCur();
+
+  const groups = new Map();
+  for (const x of rows) {
+    const k = `${D.theatres[x.s.theatreId]} · ${wk(x.s.date)} ${md(x.s.date)} · ${expOf(x.s)}`;
+    if (!groups.has(k)) groups.set(k, []);
+    groups.get(k).push(x.s);
+  }
+  $('links').innerHTML = [...groups].map(([k, ss]) => `<div><strong>${esc(k)}</strong><br>${ss.map(s => `<a href="${esc(s.link)}" target="_blank" rel="noopener">${esc(tm(s.start))}</a>`).join(' · ')}</div>`).join('');
+  $('note').textContent = `Seat availability snapshot from ${D.generatedAt.replace('T', ' ')}; re-run fetch.py to refresh. Sweet spot = about two-thirds of the way back from the screen and near the centre line. D-BOX and wheelchair seats are not counted.`;
+}
+
+$('party').addEventListener('input', e => { const v = Math.max(1, Math.min(12, parseInt(e.target.value, 10) || 1)); st.party = v; render(); });
+$('fmt').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  st.fmt = b.dataset.v;
+  for (const x of $('fmt').children) x.setAttribute('aria-pressed', String(x === b));
+  render();
+});
+$('tags').innerHTML = TAGS.map(t => `<button data-t="${esc(t)}" aria-pressed="false">${esc(t)}</button>`).join('');
+$('tags').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const t = b.dataset.t, on = !st.tags.has(t);
+  if (on) st.tags.add(t); else st.tags.delete(t);
+  b.setAttribute('aria-pressed', String(on));
+  render();
+});
+$('only').addEventListener('change', e => { st.only = e.target.checked; render(); });
+$('theatre').addEventListener('change', e => { st.theatre = e.target.value; render(); });
+render();
+}
+</script>
