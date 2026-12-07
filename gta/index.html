@@ -33,6 +33,9 @@ body::before{content:"";position:fixed;inset:0 0 auto 0;height:env(safe-area-ins
 .seg button{font:500 14px Inter,system-ui,sans-serif;background:var(--bg);color:var(--ink);border:0;padding:0 14px;min-height:40px;cursor:pointer}
 .seg button+button{border-left:1px solid var(--line)}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.good{font:600 14px Inter,system-ui,sans-serif;background:var(--bg);color:var(--party);border:2px solid var(--party);border-radius:6px;padding:0 16px;min-height:40px;cursor:pointer}
+.good:hover{background:color-mix(in srgb,var(--party) 10%,var(--bg))}
+.good[aria-pressed=true]{background:var(--party);color:#fff}
 .key{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin-left:auto}
 .key i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
 main.band{padding-block:8px 40px}
@@ -81,7 +84,7 @@ summary{font:600 20px Literata,Georgia,serif;cursor:pointer}
     <button data-v="all" aria-pressed="true">All</button><button data-v="3D" aria-pressed="false">3D</button><button data-v="2D" aria-pressed="false">2D</button>
   </div>
   <div class="seg" id="tags" role="group" aria-label="Format tags"></div>
-  <label for="only"><input id="only" type="checkbox"> Only showtimes with a sweet-spot block for my party</label>
+  <button class="good" id="only" aria-pressed="false" title="Only showtimes with a sweet-spot block for my party">Good seats</button>
   <label for="theatre" id="theatreWrap" hidden>Theatre <select id="theatre"></select></label>
   <div class="key"><span><i style="background:var(--party)"></i>Best party block</span><span><i style="background:var(--good)"></i>Sweet-spot seat free</span><span><i style="background:var(--free)"></i>Free</span><span><i style="background:var(--occ)"></i>Taken</span></div>
 </div><div class="wrap cur" id="cur" style="visibility:hidden">&nbsp;</div></div>
@@ -247,7 +250,7 @@ $('tags').addEventListener('click', e => {
   b.setAttribute('aria-pressed', String(on));
   render();
 });
-$('only').addEventListener('change', e => { st.only = e.target.checked; render(); });
+$('only').addEventListener('click', e => { st.only = !st.only; e.currentTarget.setAttribute('aria-pressed', String(st.only)); render(); });
 $('theatre').addEventListener('change', e => { st.theatre = e.target.value; render(); });
 render();
 }
