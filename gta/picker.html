@@ -1,0 +1,166 @@
+<title>GTA Theatre Picker</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work tool, same family as the seat finder
+   IDEA a box-office locator board: the real GTA map with every Cineplex as a stop you can switch on
+   PICTURE the map, markers placed from Cineplex coordinates fitted to Google's projection
+   COLOUR white ground, ink #10131a, prussian #0b4f8a selected, orange excluded, grey not added
+   TYPE Literata 600 display + Inter text
+   LAYOUT map 64% left with the panel of city chips and checkboxes beside it; phone stacks map then panel */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1217);--ink:light-dark(#10131a,#e8eaef);--mute:light-dark(#5b6170,#9aa1b1);--line:light-dark(#e3e5ea,#262b35);--sel:light-dark(#0b4f8a,#5ea2e6);--exc:#e0601a;--not:#5f6672}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;margin:0}
+.band{padding-block:24px 40px;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1400px;margin:0 auto}
+h1{font:600 clamp(28px,4vw,42px)/1.05 Literata,Georgia,serif;letter-spacing:-.02em;margin:0 0 6px}
+.lede{margin:0 0 16px;color:var(--mute);max-width:75ch}
+.grid{display:grid;grid-template-columns:minmax(0,64fr) minmax(0,36fr);gap:24px;align-items:start}
+.map{position:relative;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#a7dcef;user-select:none}
+.map img{display:block;width:100%;height:auto}
+.map svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.mk{position:absolute;width:30px;height:30px;margin:-15px 0 0 -15px;border:0;padding:0;background:none;cursor:pointer;display:grid;place-items:center}
+.mk i{display:block;width:16px;height:16px;border-radius:50%;border:2.5px solid #0b4f8a;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.35);transition:transform .12s}
+.mk[aria-pressed=true] i{background:#0b4f8a;border-color:#fff}
+.mk:hover i,.mk:focus-visible i,.mk.hl i{transform:scale(1.35)}
+.mk:focus-visible{outline:none}
+.mk.other{cursor:default;width:18px;height:18px;margin:-9px 0 0 -9px}
+.mk.other i{width:10px;height:10px;border:2px solid #fff;background:var(--not)}
+.mk.other.excluded i{background:var(--exc)}
+.edge{position:absolute;transform:translateX(-50%);top:6px;font:600 12px Inter,system-ui,sans-serif;background:#fff;color:#10131a;border:1px solid #c9ced8;border-radius:99px;padding:1px 8px;white-space:nowrap}
+.tip{position:absolute;pointer-events:none;background:#10131a;color:#fff;font-size:13px;line-height:1.35;padding:6px 9px;border-radius:6px;width:max-content;max-width:240px;transform:translate(-50%,calc(-100% - 14px));z-index:3}
+.tip b{display:block;font-size:14px}
+.attr{position:absolute;right:6px;bottom:4px;font-size:11px;color:#3b3f48;background:rgba(255,255,255,.7);padding:0 4px;border-radius:3px}
+.mapkey{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mute);margin-top:8px;align-items:center}
+.mapkey i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.panel{border-top:2px solid var(--ink);padding-top:10px}
+.count{font:600 24px/1.15 Literata,Georgia,serif;margin:0 0 10px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.chip{font:500 14px Inter,system-ui,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--mute);border-radius:99px;padding:0 13px;min-height:36px;cursor:pointer;white-space:nowrap}
+.chip[data-state=all]{background:var(--sel);border-color:var(--sel);color:var(--bg)}
+.chip[data-state=some]{border-color:var(--sel);box-shadow:inset 0 0 0 1px var(--sel)}
+.chip small{opacity:.75;margin-left:4px}
+.plain{background:none;border:1px solid var(--line);border-radius:6px;font:500 14px Inter,system-ui,sans-serif;color:var(--ink);padding:0 12px;min-height:36px;cursor:pointer}
+h3{font:600 15px Inter,system-ui,sans-serif;margin:14px 0 4px;color:var(--mute)}
+.list label{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 10px;padding:6px 4px;border-bottom:1px solid var(--line);cursor:pointer;border-radius:4px}
+.list label.hl{background:color-mix(in srgb,var(--sel) 10%,transparent)}
+.list input{width:18px;height:18px;margin:2px 0 0;accent-color:var(--sel)}
+.list .f{grid-column:2;font-size:13px;color:var(--mute)}
+.toggle{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--mute)}
+.note{font-size:13px;color:var(--mute);margin-top:16px;max-width:85ch}
+@media(max-width:860px){.grid{grid-template-columns:1fr}}
+</style>
+
+<div class="band"><div class="wrap">
+  <h1>GTA theatre picker</h1>
+  <p class="lede">Pick which Cineplex theatres the seat finder should show. Click a marker or a city, or use the list.</p>
+  <div class="grid">
+    <div>
+      <div class="map" id="map">
+        <img src="gta-map.jpg" alt="Map of the Greater Toronto Area" width="1600" height="1020">
+        <svg id="lines"></svg>
+        <div id="marks"></div>
+        <span class="attr">Map data ©2026 Google</span>
+      </div>
+      <div class="mapkey">
+        <span><i style="background:#0b4f8a"></i>Selected</span>
+        <span><i style="background:#fff;border:2.5px solid #0b4f8a"></i>In the finder, not selected</span>
+        <label class="toggle" for="others"><input type="checkbox" id="others"> Show theatres not in the finder</label>
+      </div>
+    </div>
+    <div class="panel">
+      <p class="count" id="count"></p>
+      <div class="row"><button class="plain" id="all">Select all</button><button class="plain" id="none">Clear</button></div>
+      <div class="row" id="cities"></div>
+      <div class="list" id="list"></div>
+    </div>
+  </div>
+  <p class="note">Marker positions come from Cineplex's theatre coordinates, fitted to Google's map projection (average error about 1 pixel on the full-size screenshot). Aurora and Newmarket are north of this map, so they show as tags on the top edge. Your selection is saved in this browser.</p>
+</div></div>
+
+<script src="picker-data.js"></script>
+<script>
+{
+const P = window.PICKER;
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $ = id => document.getElementById(id);
+const CITY = ['Milton', 'Toronto', 'Mississauga', 'Oakville'];
+const rank = c => (CITY.includes(c) ? CITY.indexOf(c) : 9) + c;
+const inc = P.theatres.filter(t => t.status === 'included').sort((a, b) => rank(a.city).localeCompare(rank(b.city)) || a.short.localeCompare(b.short));
+const others = P.theatres.filter(t => t.status !== 'included');
+const cities = [...new Set(inc.map(t => t.city))];
+const fmt = t => t.formats && t.formats.length ? t.formats.join(', ') : 'Not showing Doomsday';
+
+let sel;
+try { const s = JSON.parse(localStorage.getItem('gtaPicker')); sel = new Set(Array.isArray(s) ? s : inc.map(t => t.id)); }
+catch { sel = new Set(inc.map(t => t.id)); }
+let showOthers = false, hl = null;
+
+function save() {
+  try { localStorage.setItem('gtaPicker', JSON.stringify([...sel])); } catch {}
+  document.dispatchEvent(new CustomEvent('theatres-change', { detail: [...sel] }));
+}
+
+function tipHtml(p) {
+  if (!p) return '';
+  const t = p.t, note = t.status === 'included' ? (sel.has(t.id) ? 'Selected' : 'Not selected') : t.status === 'excluded' ? 'Excluded: ' + t.reason : 'Not in the finder yet';
+  return `<div class="tip" style="left:${p.x.toFixed(1)}px;top:${p.y.toFixed(1)}px"><b>${esc(t.short)}</b>${esc(t.city)} · ${esc(note)}<br>${esc(fmt(t))}</div>`;
+}
+
+function layout() {
+  const W = $('map').clientWidth, H = $('map').clientHeight;
+  const vis = inc.concat(showOthers ? others : []).filter(t => t.fy >= 0);
+  const pts = vis.map(t => ({ t, x0: t.fx * W, y0: t.fy * H, x: t.fx * W, y: t.fy * H, r: t.status === 'included' ? 12 : 7 }));
+  for (let it = 0; it < 80; it++) {
+    for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) {
+      const a = pts[i], b = pts[j], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 0.01, min = a.r + b.r + 2;
+      if (d < min) { const m = (min - d) / 2; a.x -= dx / d * m; a.y -= dy / d * m; b.x += dx / d * m; b.y += dy / d * m; }
+    }
+    for (const p of pts) { p.x += (p.x0 - p.x) * 0.03; p.y += (p.y0 - p.y) * 0.03; }
+  }
+  $('lines').innerHTML = pts.filter(p => Math.hypot(p.x - p.x0, p.y - p.y0) > 3)
+    .map(p => `<line x1="${p.x0.toFixed(1)}" y1="${p.y0.toFixed(1)}" x2="${p.x.toFixed(1)}" y2="${p.y.toFixed(1)}" stroke="#10131a" stroke-width="1.2"/><circle cx="${p.x0.toFixed(1)}" cy="${p.y0.toFixed(1)}" r="2.2" fill="#10131a"/>`).join('');
+  const edges = (showOthers ? others : []).filter(t => t.fy < 0)
+    .map(t => `<span class="edge" style="left:${(t.fx * 100).toFixed(2)}%">↑ ${esc(t.short)}</span>`);
+  $('marks').innerHTML = pts.map(p => {
+    const t = p.t, isInc = t.status === 'included';
+    return `<button class="mk${isInc ? '' : ' other ' + t.status.replace(' ', '-')}${hl === t.id ? ' hl' : ''}" data-id="${t.id}" style="left:${p.x.toFixed(1)}px;top:${p.y.toFixed(1)}px" ${isInc ? `aria-pressed="${sel.has(t.id)}"` : 'tabindex="-1"'} aria-label="${esc(t.name)}"><i></i></button>`;
+  }).join('') + edges.join('') + (hl ? tipHtml(pts.find(p => p.t.id === hl)) : '');
+}
+
+function panel() {
+  $('count').textContent = `${sel.size} of ${inc.length} theatres selected`;
+  $('cities').innerHTML = cities.map(c => {
+    const ts = inc.filter(t => t.city === c), n = ts.filter(t => sel.has(t.id)).length;
+    return `<button class="chip" data-city="${esc(c)}" data-state="${n === ts.length ? 'all' : n ? 'some' : 'none'}">${esc(c)}<small>${n}/${ts.length}</small></button>`;
+  }).join('');
+  $('list').innerHTML = cities.map(c => `<h3>${esc(c)}</h3>` + inc.filter(t => t.city === c).map(t =>
+    `<label data-id="${t.id}" class="${hl === t.id ? 'hl' : ''}"><input type="checkbox" data-id="${t.id}" ${sel.has(t.id) ? 'checked' : ''}><span>${esc(t.short)}</span><span class="f">${esc(fmt(t))}</span></label>`).join('')).join('');
+}
+
+function render() { layout(); panel(); }
+function toggle(id) { sel.has(id) ? sel.delete(id) : sel.add(id); save(); render(); }
+function setHl(id) { if (id === hl) return; hl = id; layout(); for (const l of $('list').querySelectorAll('label')) l.classList.toggle('hl', +l.dataset.id === hl); }
+
+$('marks').addEventListener('click', e => { const b = e.target.closest('.mk'); if (b && !b.classList.contains('other')) toggle(+b.dataset.id); });
+$('marks').addEventListener('mouseover', e => { const b = e.target.closest('.mk'); if (b) setHl(+b.dataset.id); });
+$('map').addEventListener('mouseleave', () => setHl(null));
+$('list').addEventListener('change', e => { if (e.target.dataset.id) toggle(+e.target.dataset.id); });
+$('list').addEventListener('mouseover', e => { const l = e.target.closest('label'); if (l) setHl(+l.dataset.id); });
+$('list').addEventListener('mouseleave', () => setHl(null));
+$('cities').addEventListener('click', e => {
+  const b = e.target.closest('.chip'); if (!b) return;
+  const ts = inc.filter(t => t.city === b.dataset.city), all = ts.every(t => sel.has(t.id));
+  for (const t of ts) all ? sel.delete(t.id) : sel.add(t.id);
+  save(); render();
+});
+$('all').addEventListener('click', () => { sel = new Set(inc.map(t => t.id)); save(); render(); });
+$('none').addEventListener('click', () => { sel.clear(); save(); render(); });
+$('others').addEventListener('change', e => { showOthers = e.target.checked; layout(); });
+const ro = new ResizeObserver(() => layout());
+ro.observe($('map'));
+panel();
+}
+</script>
