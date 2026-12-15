@@ -57,7 +57,9 @@
         "Toronto",
         "Mississauga",
         "Richmond Hill",
-        "Vaughan"
+        "Vaughan",
+        "Oakville",
+        "Markham"
       ],
       "tagMode": "one",
       "defaultParty": 3,
