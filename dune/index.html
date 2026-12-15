@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Dune Part Three seats</title>
-<meta name="claude:search" content="A seat finder for Dune: Part Three showtimes at Cineplex theatres around Toronto. Each upcoming showtime is drawn as a small seat map with the free sweet-spot seats and the best block for a chosen party size highlighted. Filter by date, IMAX 70mm or IMAX, theatre or city, and open the cinema seat preview for any show. Like a box-office seating chart wall.">
+<meta name="claude:search" content="A seat finder for Dune: Part Three showtimes at Cineplex theatres around Toronto. Each upcoming showtime is drawn as a small seat map with the free sweet-spot seats and the best block for a chosen party size highlighted. Filter by date, IMAX 70mm, IMAX or UltraAVX, theatre or city, and open the cinema seat preview for any show. Like a box-office seating chart wall.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -115,7 +115,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 const $ = id => document.getElementById(id);
 const st = { party: 5, fmt: 'all', only: false, theatre: 'all', tags: new Set(), dates: new Set() };
 // A tag is one or more experience words; a showtime needs all of them (so 'IMAX' also matches IMAX 70mm).
-const TAGS = ['IMAX 70mm', 'IMAX'];
+const TAGS = ['IMAX 70mm', 'IMAX', 'UltraAVX'];
 const hasTag = (s, t) => t.split(' ').every(w => (' ' + s.experience + ' ').includes(' ' + w + ' '));
 const day = d => new Date(d + 'T12:00:00');
 const wk = d => day(d).toLocaleDateString('en-CA', { weekday: 'short' });
