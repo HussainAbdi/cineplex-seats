@@ -115,7 +115,17 @@ if (tids.length > 1) {
     st.theatres = new Set(b.dataset.all === '1' ? tids : []);
     saveCinemas(); paintCinemas(); render();
   });
-  document.addEventListener('click', e => { if (!$('cinemas').contains(e.target)) $('cinemas').open = false; });
+  // While the cinema list is open, a tap or click anywhere else only closes it (nothing underneath fires).
+  let swallow = false;
+  const outside = t => $('cinemas').open && !$('cinemas').contains(t);
+  document.addEventListener('pointerdown', e => { swallow = outside(e.target); }, true);
+  document.addEventListener('click', e => {
+    if (!swallow && !outside(e.target)) return;
+    swallow = false;
+    e.preventDefault(); e.stopPropagation();
+    $('cinemas').open = false;
+  }, true);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') $('cinemas').open = false; });
   paintCinemas();
 }
 const matchT = s => st.theatres.has(String(s.theatreId));
