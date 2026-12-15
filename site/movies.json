@@ -4,10 +4,10 @@
       "label": "GTA",
       "name": "Greater Toronto Area",
       "cityOrder": [
-        "Milton",
         "Toronto",
         "Mississauga",
-        "Oakville"
+        "Vaughan",
+        "Milton"
       ],
       "theatres": [
         7402,
@@ -52,6 +52,11 @@
       "defaultDates": [
         "2026-12-19",
         "2026-12-20"
+      ],
+      "defaultCities": [
+        "Toronto",
+        "Mississauga",
+        "Vaughan"
       ]
     },
     {

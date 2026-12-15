@@ -24,7 +24,7 @@ document.getElementById('root').innerHTML = `<header class="band"><div class="wr
   </div>
   <div class="seg" id="tags" role="group" aria-label="Format tags"></div>
   <button class="good" id="only" aria-pressed="false" title="Only showtimes with a sweet-spot block for my party">Good seats</button>
-  <label for="theatre" id="theatreWrap" hidden>Theatre <select id="theatre"></select></label>
+  <details class="pick" id="cinemas" hidden><summary id="cinSum">Cinemas</summary><div class="pickpanel" id="cinPanel"></div></details>
   <div class="key"><span><i style="background:var(--party)"></i>Best party block</span><span><i style="background:var(--good)"></i>Sweet-spot seat free</span><span><i style="background:var(--free)"></i>Free</span><span><i style="background:var(--occ)"></i>Taken</span></div>
 </div><div class="wrap dates" id="dates" role="group" aria-label="Dates"></div><div class="wrap cur" id="cur" style="visibility:hidden">&nbsp;</div></div>
 
@@ -34,7 +34,7 @@ document.getElementById('root').innerHTML = `<header class="band"><div class="wr
   <p class="note" id="note"></p>
 </div></main>`;
 const $ = id => document.getElementById(id);
-const st = { party: 5, fmt: 'all', only: false, theatre: 'all', tags: new Set(), dates: new Set() };
+const st = { party: 5, fmt: 'all', only: false, theatres: new Set(), tags: new Set(), dates: new Set() };
 // A tag is one or more experience words; a showtime needs all of them (so 'IMAX' also matches IMAX 70mm).
 const TAGS = M.tags || [];
 const hasTag = (s, t) => t.split(' ').every(w => (' ' + s.experience + ' ').includes(' ' + w + ' '));
@@ -52,16 +52,59 @@ for (const L of Object.values(D.layouts)) A.prepare(L);
 for (const s of D.shows) s.available = s.available.map(i => typeof i === 'number' ? D.layouts[s.layoutKey].seats[i][0] : i);
 
 const tids = Object.keys(D.theatres);
-const cityOf = t => D.cities[t];
-if (tids.length > 1) {
-  $('theatreWrap').hidden = false;
-  $('theatre').innerHTML = '<option value="all">All theatres</option>' + D.cityOrder.map(c => {
-    const ts = tids.filter(t => cityOf(t) === c).sort((a, b) => D.theatres[a].localeCompare(D.theatres[b]));
-    const all = ts.length > 1 ? `<option value="city:${esc(c)}">All of ${esc(c)} (${ts.length})</option>` : '';
-    return `<optgroup label="${esc(c)}">${all}${ts.map(t => `<option value="${esc(t)}">${esc(D.theatres[t])}</option>`).join('')}</optgroup>`;
-  }).join('');
+const cityOf = t => D.cities[String(t)];
+// City order comes from the catalog's region (falls back to the snapshot's), then A–Z.
+const order = region.cityOrder || D.cityOrder || [];
+const cityRank = c => order.includes(c) ? order.indexOf(c) : order.length;
+const cities = [...new Set(tids.map(cityOf))].sort((a, b) => cityRank(a) - cityRank(b) || a.localeCompare(b));
+const tName = t => D.theatres[t];
+const theatresIn = c => tids.filter(t => cityOf(t) === c).sort((a, b) => tName(a).localeCompare(tName(b)));
+const sortedT = cities.flatMap(theatresIn);
+const tRank = new Map(sortedT.map((t, i) => [t, i]));
+D.shows.sort((a, b) => tRank.get(String(a.theatreId)) - tRank.get(String(b.theatreId)) || a.start.localeCompare(b.start));
+
+// Cinema picker: remembered per movie; default is the movie's defaultCities, else everything.
+{
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem(slug + '-cinemas')); } catch (e) {}
+  const init = Array.isArray(saved) ? saved.filter(t => tRank.has(t))
+    : M.defaultCities ? tids.filter(t => M.defaultCities.includes(cityOf(t))) : tids;
+  for (const t of (init.length ? init : tids)) st.theatres.add(t);
 }
-const matchT = s => st.theatre === 'all' || String(s.theatreId) === st.theatre || st.theatre === 'city:' + cityOf(String(s.theatreId));
+const saveCinemas = () => { try { localStorage.setItem(slug + '-cinemas', JSON.stringify([...st.theatres])); } catch (e) {} };
+function paintCinemas() {
+  const n = st.theatres.size;
+  const full = cities.filter(c => theatresIn(c).every(t => st.theatres.has(t)));
+  const label = n === tids.length ? 'All cinemas'
+    : full.length && full.reduce((k, c) => k + theatresIn(c).length, 0) === n ? full.join(', ')
+    : `${n} cinema${n === 1 ? '' : 's'}`;
+  $('cinSum').textContent = `Cinemas: ${label}`;
+  for (const b of $('cinPanel').querySelectorAll('input[data-t]')) b.checked = st.theatres.has(b.dataset.t);
+  for (const b of $('cinPanel').querySelectorAll('input[data-c]')) {
+    const ts = theatresIn(b.dataset.c), k = ts.filter(t => st.theatres.has(t)).length;
+    b.checked = k === ts.length; b.indeterminate = k > 0 && k < ts.length;
+  }
+}
+if (tids.length > 1) {
+  $('cinemas').hidden = false;
+  $('cinPanel').innerHTML = `<div class="pickall"><button type="button" data-all="1">All</button><button type="button" data-all="0">None</button></div>` +
+    cities.map(c => `<fieldset><legend><label><input type="checkbox" data-c="${esc(c)}"> ${esc(c)}</label></legend>` +
+      theatresIn(c).map(t => `<label><input type="checkbox" data-t="${esc(t)}"> ${esc(tName(t))}</label>`).join('') + '</fieldset>').join('');
+  $('cinPanel').addEventListener('change', e => {
+    const i = e.target;
+    const ts = i.dataset.c ? theatresIn(i.dataset.c) : [i.dataset.t];
+    for (const t of ts) i.checked ? st.theatres.add(t) : st.theatres.delete(t);
+    saveCinemas(); paintCinemas(); render();
+  });
+  $('cinPanel').addEventListener('click', e => {
+    const b = e.target.closest('button[data-all]'); if (!b) return;
+    st.theatres = new Set(b.dataset.all === '1' ? tids : []);
+    saveCinemas(); paintCinemas(); render();
+  });
+  document.addEventListener('click', e => { if (!$('cinemas').contains(e.target)) $('cinemas').open = false; });
+  paintCinemas();
+}
+const matchT = s => st.theatres.has(String(s.theatreId));
 
 const mapAspect = L => { const b = L._bounds; return `${(b.xmax - b.xmin + 1.2).toFixed(2)} / ${(b.ymax - b.ymin + 3.2).toFixed(2)}`; };
 let pending = [], io = null, heads = [], curName = null, ticking = false;
@@ -185,7 +228,6 @@ $('tags').addEventListener('click', e => {
   render();
 });
 $('only').addEventListener('click', e => { st.only = !st.only; e.currentTarget.setAttribute('aria-pressed', String(st.only)); render(); });
-$('theatre').addEventListener('change', e => { st.theatre = e.target.value; render(); });
 
 // Date chips: none selected = all dates. Picks are remembered per browser.
 {
