@@ -69,7 +69,9 @@ const order = M.cityOrder || region.cityOrder || D.cityOrder || []; // a movie c
 const cityRank = c => order.includes(c) ? order.indexOf(c) : order.length;
 const cities = [...new Set(tids.map(cityOf))].sort((a, b) => cityRank(a) - cityRank(b) || a.localeCompare(b));
 const tName = t => D.theatres[t];
-const theatresIn = c => tids.filter(t => cityOf(t) === c).sort((a, b) => tName(a).localeCompare(tName(b)));
+// With a room ranking, cinemas within a city follow it (best room first); otherwise A–Z.
+const tBest = t => { const r = ROOMS && ROOMS[t]; return r ? Math.min(...Object.values(r).map(x => x.rank)) : 99; };
+const theatresIn = c => tids.filter(t => cityOf(t) === c).sort((a, b) => tBest(a) - tBest(b) || tName(a).localeCompare(tName(b)));
 const sortedT = cities.flatMap(theatresIn);
 const tRank = new Map(sortedT.map((t, i) => [t, i]));
 D.shows.sort((a, b) => tRank.get(String(a.theatreId)) - tRank.get(String(b.theatreId)) || a.start.localeCompare(b.start));
@@ -203,7 +205,7 @@ function render() {
       const z = rm.zone;
       const aim = z && (z.best.at(-1) !== z.best[0] ? `${z.best[0]}–${z.best.at(-1)}` : z.best[0]);
       html += `<p class="room"><span class="rank">#${rm.rank}</span> ${esc(rm.what)}`
-        + (z ? ` · ${rm.screen ? esc(rm.screen) + ' screen' : 'screen size not published'} · good from row ${esc(z.from)} to ${esc(z.to)}, best ${esc(aim)}, middle of the row` : ' · good: about two-thirds back, middle of the row')
+        + (z ? ` · ${rm.screen ? esc(rm.screen) + ' screen' : 'screen size not published'} · for good seats: rows ${esc(z.from)} to ${esc(z.to)}, best ${esc(aim)}, middle of the row` : ' · for good seats: about two-thirds back, middle of the row')
         + '</p>';
     }
     for (const [d, xs] of dates) {

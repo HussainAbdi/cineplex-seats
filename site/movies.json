@@ -65,9 +65,12 @@
       "defaultParty": 3,
       "cityOrder": [
         "Toronto",
+        "Oakville",
         "Mississauga",
-        "Richmond Hill",
         "Vaughan",
+        "Markham",
+        "Richmond Hill",
+        "Brampton",
         "Milton"
       ]
     },
