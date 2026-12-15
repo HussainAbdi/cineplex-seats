@@ -20,7 +20,8 @@ const rankOf = s => (roomOf(s) || {}).rank || 99;
 const has3D = D.shows.some(s => s.is3D);
 const crumbs = ['<a href="../">All movies</a>', ...(M.extraPages || []).map(p => `<a href="${esc(p.href)}">${esc(p.label)}</a>`)].join('');
 const keyHtml = `<div class="key"><span><i style="background:var(--party)"></i>Best party block</span><span><i style="background:var(--good)"></i>Sweet-spot seat free</span><span><i style="background:var(--free)"></i>Free</span><span><i style="background:var(--occ)"></i>Taken</span>${ROOMS ? '<span><i class="cutk"></i>IMAX: too close in front</span>' : ''}</div>`;
-document.getElementById('root').innerHTML = `<header class="band"><div class="wrap">
+document.getElementById('root').innerHTML = `<div class="tbar band" id="tbar" aria-hidden="true"><div class="wrap">${esc(M.title)} seat finder${region.label ? ', ' + esc(region.label) : ''}</div></div>
+<header class="band"><div class="wrap">
   <p class="crumbs">${crumbs}</p>
   <h1>${esc(M.title)} seat finder${region.label ? ', ' + esc(region.label) : ''}</h1>
   <p class="lede" id="lede">Loading showtimes…</p>
@@ -42,7 +43,8 @@ document.getElementById('root').innerHTML = `<header class="band"><div class="wr
   <div id="out"></div>
   <details id="linkbox"><summary>All preview links</summary><div class="links" id="links"></div></details>
   <p class="note" id="note"></p>
-</div></main>`;
+</div></main>
+<button class="totop" id="totop" type="button" aria-label="Back to top" tabindex="-1">↑</button>`;
 const $ = id => document.getElementById(id);
 const st = { party: M.defaultParty || 5, fmt: 'all', only: false, theatres: new Set(), tags: new Set(), dates: new Set() };
 // A tag is one or more experience words; a showtime needs all of them (so 'IMAX' also matches IMAX 70mm).
@@ -145,7 +147,22 @@ function updateCur() {
   el.style.visibility = h ? 'visible' : 'hidden';
   if (h) el.innerHTML = `${esc(h.dataset.name.replace(/^Cineplex (Cinemas|Odeon) /, ''))} <span class="city">${esc(h.dataset.city)}</span>`;
 }
-addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(updateCur); } }, { passive: true });
+addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(() => { updateCur(); updatePin(); }); } }, { passive: true });
+
+// Pinned state: once the header has scrolled away, a slim title bar sits above the sticky controls, and a
+// back-to-top button shows while scrolling up (it hides again on the way down and when back at the top).
+const head = document.querySelector('#root > header'), toTop = $('totop');
+let lastY = scrollY, pinned = false;
+function updatePin() {
+  const p = head.getBoundingClientRect().bottom <= $('tbar').offsetHeight;
+  if (p !== pinned) { pinned = p; document.body.classList.toggle('pinned', p); }
+  const y = scrollY, dy = y - lastY;
+  const show = p && (dy < -4 ? true : dy > 4 ? false : toTop.classList.contains('show'));
+  toTop.classList.toggle('show', show);
+  toTop.tabIndex = show ? 0 : -1;
+  if (Math.abs(dy) > 4 || !p) lastY = y;
+}
+toTop.addEventListener('click', () => scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }));
 
 function mapSvg(L, res) {
   const b = L._bounds, pad = 0.6, top = 2.2;
@@ -303,4 +320,5 @@ $('only').addEventListener('click', e => { st.only = !st.only; e.currentTarget.s
   $('dates').querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
 }
 render();
+updatePin();
 })();
