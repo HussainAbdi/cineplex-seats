@@ -4,6 +4,11 @@ on:
   schedule:
     - cron: '0 */3 * * *'
   workflow_dispatch:
+    inputs:
+      refresh:
+        description: Re-fetch seat data (unticked = redeploy code with the live data)
+        type: boolean
+        default: true
   push:
     branches: [main]
 
@@ -30,10 +35,29 @@ jobs:
         with:
           python-version: '3.12'
 
+      - id: pages
+        uses: actions/configure-pages@v5
+
+      # Scheduled runs (and manual runs with refresh ticked) re-fetch from Cineplex.
       - name: Refresh live movies (those with refresh true in site/movies.json)
+        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.refresh)
         run: python ingest/snapshot.py --refreshing
 
-      - uses: actions/configure-pages@v5
+      # Code-only deploys (push to main, or manual with refresh unticked) reuse the live data;
+      # a movie with no live data yet is fetched.
+      - name: Reuse live seat data
+        if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && !inputs.refresh)
+        env:
+          BASE_URL: ${{ steps.pages.outputs.base_url }}
+        run: |
+          for slug in $(python -c "import json; print(' '.join(m['slug'] for m in json.load(open('site/movies.json'))['movies'] if m.get('refresh')))"); do
+            if curl -fsSL --retry 3 "$BASE_URL/$slug/data.js" -o "site/$slug/data.js"; then
+              echo "$slug: reused live data ($(wc -c < "site/$slug/data.js") bytes)"
+            else
+              echo "$slug: no live data, fetching"
+              python ingest/snapshot.py "$slug"
+            fi
+          done
 
       - uses: actions/upload-pages-artifact@v3
         with:

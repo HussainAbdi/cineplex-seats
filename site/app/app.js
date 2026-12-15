@@ -18,7 +18,7 @@ document.getElementById('root').innerHTML = `<header class="band"><div class="wr
 </div></header>
 
 <div class="bar band" id="bar"><div class="wrap ctl">
-  <label for="party">Party size <input id="party" type="number" min="1" max="12" value="5"></label>
+  <label for="party">Party size <input id="party" type="number" min="1" max="12" value="${M.defaultParty || 5}"></label>
   <div class="seg" id="fmt" role="group" aria-label="Format"${has3D ? '' : ' hidden'}>
     <button data-v="all" aria-pressed="true">All</button><button data-v="3D" aria-pressed="false">3D</button><button data-v="2D" aria-pressed="false">2D</button>
   </div>
@@ -34,7 +34,7 @@ document.getElementById('root').innerHTML = `<header class="band"><div class="wr
   <p class="note" id="note"></p>
 </div></main>`;
 const $ = id => document.getElementById(id);
-const st = { party: 5, fmt: 'all', only: false, theatres: new Set(), tags: new Set(), dates: new Set() };
+const st = { party: M.defaultParty || 5, fmt: 'all', only: false, theatres: new Set(), tags: new Set(), dates: new Set() };
 // A tag is one or more experience words; a showtime needs all of them (so 'IMAX' also matches IMAX 70mm).
 const TAGS = M.tags || [];
 // tagMode: 'all' = showtime needs every selected tag, 'any' = at least one, 'one' = picking a tag deselects the others.
