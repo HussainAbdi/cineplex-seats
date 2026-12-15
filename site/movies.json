@@ -57,7 +57,9 @@
         "Toronto",
         "Mississauga",
         "Vaughan"
-      ]
+      ],
+      "tagMode": "one",
+      "defaultParty": 3
     },
     {
       "slug": "doomsday",
