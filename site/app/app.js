@@ -28,18 +28,17 @@ document.getElementById('root').innerHTML = `<header class="band"><div class="wr
 </div></header>
 
 <div class="bar band" id="bar"><div class="wrap ctl">
-  <label for="party">Party<span class="sz"> size</span> <input id="party" type="number" min="1" max="12" value="${M.defaultParty || 5}"></label>
+  <label for="party"><span>Party<span class="sz"> size</span></span><input id="party" type="number" min="1" max="12" value="${M.defaultParty || 5}"></label>
   <div class="seg" id="fmt" role="group" aria-label="Format"${has3D ? '' : ' hidden'}>
     <button data-v="all" aria-pressed="true">All</button><button data-v="3D" aria-pressed="false">3D</button><button data-v="2D" aria-pressed="false">2D</button>
   </div>
   <div class="seg" id="tags" role="group" aria-label="Format tags"></div>
   <button class="good" id="only" aria-pressed="false" title="Only showtimes with a sweet-spot block for my party">Good seats</button>
   <details class="pick" id="cinemas" hidden><summary id="cinSum">Cinemas</summary><div class="pickpanel" id="cinPanel"></div></details>
-  ${keyHtml}
 </div><div class="wrap dates" id="dates" role="group" aria-label="Dates"></div><div class="wrap cur" id="cur" style="visibility:hidden">&nbsp;</div></div>
 
 <main class="band"><div class="wrap">
-  ${keyHtml.replace('class="key"', 'class="key keym"')}
+  ${keyHtml}
   <div id="out"></div>
   <details id="linkbox"><summary>All preview links</summary><div class="links" id="links"></div></details>
   <p class="note" id="note"></p>
@@ -93,7 +92,7 @@ function paintCinemas() {
   const label = n === tids.length ? 'All cinemas'
     : full.length && full.reduce((k, c) => k + theatresIn(c).length, 0) === n ? full.join(', ')
     : `${n} cinema${n === 1 ? '' : 's'}`;
-  $('cinSum').textContent = `Cinemas: ${label}`;
+  $('cinSum').innerHTML = `<span class="cs">Cinemas: ${esc(label)}</span>`;
   for (const b of $('cinPanel').querySelectorAll('input[data-t]')) b.checked = st.theatres.has(b.dataset.t);
   for (const b of $('cinPanel').querySelectorAll('input[data-c]')) {
     const ts = theatresIn(b.dataset.c), k = ts.filter(t => st.theatres.has(t)).length;
@@ -206,9 +205,11 @@ function render() {
     for (const rm of rooms) {
       const z = rm.zone;
       const aim = z && (z.best.at(-1) !== z.best[0] ? `${z.best[0]}–${z.best.at(-1)}` : z.best[0]);
-      html += `<p class="room"><span class="rank">#${rm.rank}</span> ${esc(rm.what)}`
-        + (z ? ` · ${rm.screen ? esc(rm.screen) + ' screen' : 'screen size not published'} · for good seats: rows ${esc(z.from)} to ${esc(z.to)}, best ${esc(aim)}, middle of the row` : ' · for good seats: about two-thirds back, middle of the row')
-        + '</p>';
+      // Phrases never break inside and the good-seats clause stays whole; lines wrap only between them.
+      const parts = rm.what.split(' · ').concat(z ? [rm.screen ? rm.screen + ' screen' : 'screen size not published'] : []);
+      const seats = z ? [`for good seats: rows ${z.from} to ${z.to},`, `best ${aim},`, 'middle of the row'] : ['for good seats: about two-thirds back,', 'middle of the row'];
+      const nw = t => `<span class="nw">${esc(t)}</span>`;
+      html += `<p class="room"><span class="rank">#${rm.rank}</span> ${parts.map(t => nw(t + ' ·')).join(' ')} <span class="nw2">${seats.map(nw).join(' ')}</span></p>`;
     }
     for (const [d, xs] of dates) {
       const nHit = xs.filter(x => x.hit).length;

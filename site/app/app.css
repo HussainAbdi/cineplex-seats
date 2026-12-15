@@ -96,8 +96,7 @@ details.pick{margin:0;border:0;padding:0}
 .room .rank{display:inline-block;font-weight:600;color:var(--bg);background:var(--ink);border-radius:4px;padding:0 6px;margin-right:2px}
 .key i.cutk{background:none;border-top:2px dashed var(--party);border-radius:0;height:0;width:14px;vertical-align:3px}
 /* Phones: a compact control bar (formats across the top, then party, Good seats and cinemas); the key moves
-   into the page; the sticky cinema name gets smaller. Landscape phones: the bar scrolls away. */
-.keym{display:none}
+   is in the page; the sticky cinema name gets smaller. Landscape phones: the bar scrolls away. */
 @media(max-width:600px){
   .bar{padding-block:8px}
   .ctl{gap:8px}
@@ -110,10 +109,17 @@ details.pick{margin:0;border:0;padding:0}
   .pick{position:static;flex:1}
   .pick summary{min-height:40px;font-size:14px;max-width:none}
   .pickpanel{left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));width:auto;top:calc(100% + 4px)}
-  .bar .key{display:none}
-  .keym{display:flex;margin:14px 0 0;font-size:12px;gap:4px 12px}
   .dates{margin-top:8px}
   .dates button{min-height:40px;padding:2px 9px;font-size:13px}
   .cur{font-size:17px;margin-top:6px}
 }
 @media(max-height:500px) and (orientation:landscape){.bar{position:static}}
+/* Key sits in the page under the bar, items wrap whole; room lines wrap only between phrases. */
+main .key{margin:14px 0 0;gap:4px 16px}
+.key span,.nw{white-space:nowrap}
+.room{max-width:none}
+.pick summary .cs{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:600px){main .key{font-size:12px;gap:4px 12px}}
+.nw2{white-space:nowrap}
+@media(max-width:380px){.room{font-size:12px}}
+@media(max-width:340px){.nw2{white-space:normal}}
