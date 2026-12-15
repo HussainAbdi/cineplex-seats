@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Step up request rate against the seat-availability API; stop at the first non-JSON/non-200 response."""
+"""Usage: python ingest/ramp.py [rates] [movie-slug]
+Step up request rate against the seat-availability API; stop at the first non-JSON/non-200 response."""
 import gzip
 import json
 import statistics
@@ -11,12 +12,13 @@ import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from fetch import KEY, TICKETING_API
+from cineplex import KEY, TICKETING_API
 
 RATES = [int(x) for x in (sys.argv[1] if len(sys.argv) > 1 else "4,6,8,12,16").split(",")]
 STEP_SECONDS = 30
 
-shows = json.loads(Path(__file__).with_name("gta").joinpath("data.json").read_text())["shows"]
+data_js = Path(__file__).resolve().parent.parent / "site" / (sys.argv[2] if len(sys.argv) > 2 else "dune") / "data.js"
+shows = json.loads(data_js.read_text().removeprefix("window.DATA=").rstrip().rstrip(";"))["shows"]
 urls = [f'{TICKETING_API}/v1/theatre/{s["theatreId"]}/showtime/{s["sessionId"]}/seat-availability?preview=true'
         for s in shows]
 stop = threading.Event()

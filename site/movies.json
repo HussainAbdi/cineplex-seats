@@ -1,0 +1,74 @@
+{
+  "regions": {
+    "gta": {
+      "label": "GTA",
+      "name": "Greater Toronto Area",
+      "cityOrder": [
+        "Milton",
+        "Toronto",
+        "Mississauga",
+        "Oakville"
+      ],
+      "theatres": [
+        7402,
+        7130,
+        7199,
+        7400,
+        7406,
+        7260,
+        7420,
+        7408,
+        7213,
+        7404,
+        7298,
+        7115,
+        7405,
+        7411,
+        7122,
+        7273,
+        7123,
+        7285,
+        7253
+      ],
+      "excluded": {
+        "7312": "Pickering: too far",
+        "7139": "Don Mills: 19+ VIP only"
+      }
+    }
+  },
+  "movies": [
+    {
+      "slug": "dune",
+      "title": "Dune: Part Three",
+      "cineplexFilm": "dune-part-three",
+      "region": "gta",
+      "refresh": true,
+      "daysAhead": 35,
+      "tags": [
+        "IMAX 70mm",
+        "IMAX",
+        "UltraAVX"
+      ],
+      "defaultDates": [
+        "2026-12-19",
+        "2026-12-20"
+      ]
+    },
+    {
+      "slug": "doomsday",
+      "title": "Avengers: Doomsday",
+      "cineplexFilm": "avengers-doomsday",
+      "region": "gta",
+      "refresh": false,
+      "tags": [
+        "UltraAVX"
+      ],
+      "extraPages": [
+        {
+          "href": "scotiabank/",
+          "label": "Scotiabank-only page"
+        }
+      ]
+    }
+  ]
+}

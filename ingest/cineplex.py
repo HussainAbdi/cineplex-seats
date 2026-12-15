@@ -1,28 +1,19 @@
 #!/usr/bin/env python3
-"""Fetch Cineplex showtimes + seat maps for a movie and write data.json."""
-import argparse
-import datetime as dt
+"""Client for Cineplex's unofficial web API: theatres, showtimes, seat layouts, seat availability."""
 import gzip
 import json
 import threading
 import time
 import urllib.error
 import urllib.request
-from concurrent.futures import ThreadPoolExecutor
-from pathlib import Path
 
 # Public key embedded in cineplex.com's own JS bundles.
 KEY = "dcdac5601d864addbc2675a2e96cb1f8"
 SHOWTIMES_API = "https://apis.cineplex.com/prod/cpx/theatrical/api"
 TICKETING_API = "https://apis.cineplex.com/prod/ticketing/api"
 
-THEATRES = {
-    7402: "Scotiabank Theatre Toronto",
-}
-
-SKIP_EXPERIENCES = {"ScreenX"}
-IGNORED_TAGS = {"D-BOX"}
-
+SKIP_EXPERIENCES = {"ScreenX"}  # side-wall screens: seat maps don't mean much
+IGNORED_TAGS = {"D-BOX"}        # same session as the regular listing
 
 MIN_INTERVAL = 1 / 12  # ramp test on 2026-12-07 saw no errors up to 16 req/s
 _lock = threading.Lock()
@@ -70,14 +61,22 @@ def get(url, retries=5):
             time.sleep(2 + attempt * 3)
 
 
-def showtimes(theatre_id, date, movie_slug):
+def theatres():
+    """{theatreId: {name, city}} for every Cineplex theatre."""
+    listing = get(f"{SHOWTIMES_API}/v1/theatres?language=en") or {}
+    return {t["theatreId"]: {"name": t["theatreName"], "city": t["location"]["city"]}
+            for v in listing.values() if isinstance(v, list) for t in v}
+
+
+def showtimes(theatre_id, date, film):
+    """Sessions of one film at one theatre on one date (D-BOX duplicates folded, ScreenX skipped)."""
     data = get(f"{SHOWTIMES_API}/v1/showtimes?language=en&locationId={theatre_id}"
                f"&date={date:%m/%d/%Y}") or []
     out = {}
     for t in data:
         for d in t["dates"]:
             for m in d["movies"]:
-                if m["filmUrl"] != movie_slug:
+                if m["filmUrl"] != film:
                     continue
                 for e in m["experiences"]:
                     types = [x for x in e["experienceTypes"] if x not in IGNORED_TAGS]
@@ -103,8 +102,9 @@ def showtimes(theatre_id, date, movie_slug):
     return list(out.values())
 
 
-def flatten_layout(raw):
-    """Seats as [id, label, x, y, type, area, width]; screen is at y=0."""
+def seat_layout(theatre_id, session_id):
+    """Seats as [id, label, x, y, type, area, width]; the screen is at y=0."""
+    raw = get(f"{TICKETING_API}/v1/theatre/{theatre_id}/showtime/{session_id}/seat-layout") or {}
     seats = []
     for area_key, area in (("standardSeats", "std"), ("dboxSeats", "dbox"), ("balconySeats", "balcony")):
         a = raw.get(area_key) or {}
@@ -116,59 +116,7 @@ def flatten_layout(raw):
     return {"seats": seats}
 
 
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--movie", default="avengers-doomsday")
-    ap.add_argument("--start", default="2026-12-17")
-    ap.add_argument("--end", default="2026-12-31")
-    ap.add_argument("--theatres", default=",".join(map(str, THEATRES)),
-                    help="comma-separated theatre IDs")
-    ap.add_argument("--out", default=str(Path(__file__).with_name("data.json")))
-    args = ap.parse_args()
-
-    theatre_ids = [int(x) for x in args.theatres.split(",")]
-    listing = get(f"{SHOWTIMES_API}/v1/theatres?language=en") or {}
-    names = {t["theatreId"]: t["theatreName"] for v in listing.values() if isinstance(v, list) for t in v}
-    start, end = dt.date.fromisoformat(args.start), dt.date.fromisoformat(args.end)
-    dates = [start + dt.timedelta(days=i) for i in range((end - start).days + 1)]
-
-    with ThreadPoolExecutor(8) as pool:
-        jobs = [(t, d) for t in theatre_ids for d in dates]
-        shows = [s for res in pool.map(lambda j: showtimes(j[0], j[1], args.movie), jobs) for s in res]
-        print(f"{len(shows)} showtimes across {len(theatre_ids)} theatre(s)")
-
-        layouts = {}
-        first_show_per_room = {}
-        for s in shows:
-            s["layoutKey"] = f'{s["theatreId"]}|{s["auditorium"]}'
-            first_show_per_room.setdefault(s["layoutKey"], s)
-        for key, raw in zip(first_show_per_room, pool.map(
-                lambda s: get(f'{TICKETING_API}/v1/theatre/{s["theatreId"]}/showtime/{s["sessionId"]}/seat-layout'),
-                first_show_per_room.values())):
-            layouts[key] = flatten_layout(raw)
-
-        def availability(s):
-            a = get(f'{TICKETING_API}/v1/theatre/{s["theatreId"]}/showtime/{s["sessionId"]}'
-                    f'/seat-availability?preview=true')
-            return [k for k, v in (a or {}).get("seatAvailabilities", {}).items() if v == "Available"]
-
-        for s, avail in zip(shows, pool.map(availability, shows)):
-            s["available"] = avail
-
-    shows.sort(key=lambda s: (s["theatreId"], s["start"]))
-    data = {
-        "generatedAt": dt.datetime.now().isoformat(timespec="minutes"),
-        "movie": args.movie,
-        "theatres": {str(t): names.get(t) or THEATRES.get(t, str(t)) for t in theatre_ids},
-        "layouts": layouts,
-        "shows": shows,
-    }
-    payload = json.dumps(data, separators=(",", ":"))
-    out = Path(args.out)
-    out.write_text(payload)
-    out.with_suffix(".js").write_text(f"window.DATA={payload};\n")
-    print(f"wrote {out} and {out.with_suffix('.js')}")
-
-
-if __name__ == "__main__":
-    main()
+def available_seats(theatre_id, session_id):
+    """Ids of the seats still free for a session."""
+    a = get(f"{TICKETING_API}/v1/theatre/{theatre_id}/showtime/{session_id}/seat-availability?preview=true")
+    return [k for k, v in (a or {}).get("seatAvailabilities", {}).items() if v == "Available"]

@@ -1,0 +1,348 @@
+[
+{
+"id": 7312,
+"name": "Cineplex Cinemas Pickering and VIP",
+"short": "Pickering and VIP",
+"city": "Pickering",
+"lat": 43.834935,
+"lon": -79.087919,
+"status": "excluded",
+"reason": "you removed it",
+"doomsday": 11,
+"formats": [
+"UltraAVX",
+"VIP 19+"
+]
+},
+{
+"id": 7139,
+"name": "Cineplex VIP Cinemas Don Mills (age restricted 19+)",
+"short": "Don Mills VIP",
+"city": "Toronto",
+"lat": 43.734328,
+"lon": -79.346049,
+"status": "excluded",
+"reason": "you said no (19+ VIP only)",
+"doomsday": 7,
+"formats": [
+"VIP 19+"
+]
+},
+{
+"id": 7411,
+"name": "SilverCity Brampton Cinemas",
+"short": "Brampton",
+"city": "Brampton",
+"lat": 43.731608,
+"lon": -79.762431,
+"status": "included",
+"reason": ""
+},
+{
+"id": 7213,
+"name": "Cineplex Cinemas Markham and VIP",
+"short": "Markham and VIP",
+"city": "Markham",
+"lat": 43.849312,
+"lon": -79.323928,
+"status": "included",
+"reason": ""
+},
+{
+"id": 7285,
+"name": "Cineplex Cinemas Milton",
+"short": "Milton",
+"city": "Milton",
+"lat": 43.537856,
+"lon": -79.869224,
+"status": "included",
+"reason": ""
+},
+{
+"id": 7122,
+"name": "Cineplex Cinemas Courtney Park",
+"short": "Courtney Park",
+"city": "Mississauga",
+"lat": 43.636624,
+"lon": -79.6902,
+"status": "included",
+"reason": ""
+},
+{
+"id": 7420,
+"name": "Cineplex Cinemas Mississauga Square One",
+"short": "Mississauga Square One",
+"city": "Mississauga",
+"lat": 43.591364,
+"lon": -79.650364,
+"status": "included",
+"reason": ""
+},
+{
+"id": 7273,
+"name": "Cineplex Cinemas Oakville and VIP",
+"short": "Oakville and VIP",
+"city": "Oakville",
+"lat": 43.39358,
+"lon": -79.750861,
+"status": "included",
+"reason": ""
+},
+{
+"id": 7123,
+"name": "Cineplex Cinemas Winston Churchill & VIP",
+"short": "Winston Churchill & VIP",
+"city": "Oakville",
+"lat": 43.509563,
+"lon": -79.669165,
+"status": "included",
+"reason": ""
+},
+{
+"id": 7405,
+"name": "SilverCity Richmond Hill Cinemas",
+"short": "Richmond Hill",
+"city": "Richmond Hill",
+"lat": 43.839611,
+"lon": -79.427333,
+"status": "included",
+"reason": ""
+},
+{
+"id": 7298,
+"name": "Cineplex Cinemas Empress Walk",
+"short": "Empress Walk",
+"city": "Toronto",
+"lat": 43.768266,
+"lon": -79.412527,
+"status": "included",
+"reason": ""
+},
+{
+"id": 7115,
+"name": "Cineplex Cinemas Fairview Mall",
+"short": "Fairview Mall",
+"city": "Toronto",
+"lat": 43.77563,
+"lon": -79.345296,
+"status": "included",
+"reason": ""
+},
+{
+"id": 7260,
+"name": "Cineplex Cinemas Queensway and VIP",
+"short": "Queensway and VIP",
+"city": "Toronto",
+"lat": 43.621281,
+"lon": -79.51546,
+"status": "included",
+"reason": ""
+},
+{
+"id": 7404,
+"name": "Cineplex Cinemas Scarborough",
+"short": "Scarborough",
+"city": "Toronto",
+"lat": 43.776401,
+"lon": -79.255285,
+"status": "included",
+"reason": ""
+},
+{
+"id": 7199,
+"name": "Cineplex Cinemas Varsity and VIP",
+"short": "Varsity and VIP",
+"city": "Toronto",
+"lat": 43.669671,
+"lon": -79.388759,
+"status": "included",
+"reason": ""
+},
+{
+"id": 7130,
+"name": "Cineplex Cinemas Yonge-Dundas and VIP",
+"short": "Yonge-Dundas and VIP",
+"city": "Toronto",
+"lat": 43.656746,
+"lon": -79.380484,
+"status": "included",
+"reason": ""
+},
+{
+"id": 7400,
+"name": "Cineplex Cinemas Yonge-Eglinton and VIP",
+"short": "Yonge-Eglinton and VIP",
+"city": "Toronto",
+"lat": 43.707236,
+"lon": -79.398663,
+"status": "included",
+"reason": ""
+},
+{
+"id": 7406,
+"name": "Cineplex Cinemas Yorkdale",
+"short": "Yorkdale",
+"city": "Toronto",
+"lat": 43.724762,
+"lon": -79.45703,
+"status": "included",
+"reason": ""
+},
+{
+"id": 7402,
+"name": "Scotiabank Theatre Toronto",
+"short": "Scotiabank Toronto",
+"city": "Toronto",
+"lat": 43.649039,
+"lon": -79.390559,
+"status": "included",
+"reason": ""
+},
+{
+"id": 7408,
+"name": "Cineplex Cinemas Vaughan",
+"short": "Vaughan",
+"city": "Vaughan",
+"lat": 43.788143,
+"lon": -79.54477,
+"status": "included",
+"reason": ""
+},
+{
+"id": 7248,
+"name": "Cineplex Odeon Ajax Cinemas",
+"short": "Ajax",
+"city": "Ajax",
+"lat": 43.866253,
+"lon": -79.016402,
+"status": "not added",
+"reason": "",
+"doomsday": 7,
+"formats": [
+"3D",
+"Regular"
+]
+},
+{
+"id": 7284,
+"name": "Cineplex Odeon Aurora Cinemas",
+"short": "Aurora",
+"city": "Aurora",
+"lat": 44.010187,
+"lon": -79.444875,
+"status": "not added",
+"reason": "",
+"doomsday": 8,
+"formats": [
+"3D",
+"Regular"
+]
+},
+{
+"id": 7413,
+"name": "SilverCity Burlington Cinemas",
+"short": "Burlington",
+"city": "Burlington",
+"lat": 43.343731,
+"lon": -79.829648,
+"status": "not added",
+"reason": "",
+"doomsday": 12,
+"formats": [
+"3D",
+"Regular"
+]
+},
+{
+"id": 7241,
+"name": "Cineplex Odeon Clarington Place Cinemas",
+"short": "Clarington Place",
+"city": "Clarington",
+"lat": 43.910707,
+"lon": -78.707954,
+"status": "not added",
+"reason": "",
+"doomsday": 0,
+"formats": []
+},
+{
+"id": 7407,
+"name": "SilverCity Newmarket Cinemas and XSCAPE Entertainment Centre",
+"short": "Newmarket",
+"city": "East Gwillimbury",
+"lat": 44.070601,
+"lon": -79.484036,
+"status": "not added",
+"reason": "",
+"doomsday": 11,
+"formats": [
+"3D",
+"Regular",
+"UltraAVX",
+"UltraAVX 3D"
+]
+},
+{
+"id": 7313,
+"name": "Cineplex Junxion Erin Mills",
+"short": "Junxion Erin Mills",
+"city": "Mississauga",
+"lat": 43.557576,
+"lon": -79.712437,
+"status": "not added",
+"reason": "",
+"doomsday": 4,
+"formats": [
+"UltraAVX"
+]
+},
+{
+"id": 7289,
+"name": "Cineplex Odeon Oshawa Cinemas",
+"short": "Oshawa",
+"city": "Oshawa",
+"lat": 43.941749,
+"lon": -78.836914,
+"status": "not added",
+"reason": "",
+"doomsday": 8,
+"formats": [
+"3D",
+"Regular",
+"UltraAVX",
+"UltraAVX 3D"
+]
+},
+{
+"id": 7253,
+"name": "Cineplex Odeon Eglinton Town Centre Cinemas",
+"short": "Eglinton Town Centre",
+"city": "Toronto",
+"lat": 43.725244,
+"lon": -79.290907,
+"status": "not added",
+"reason": "",
+"doomsday": 12,
+"formats": [
+"3D",
+"Regular",
+"UltraAVX",
+"UltraAVX 3D"
+]
+},
+{
+"id": 7240,
+"name": "Cineplex Odeon Morningside Cinemas",
+"short": "Morningside",
+"city": "Toronto",
+"lat": 43.797755,
+"lon": -79.204,
+"status": "not added",
+"reason": "",
+"doomsday": 8,
+"formats": [
+"3D",
+"Regular"
+]
+}
+]
