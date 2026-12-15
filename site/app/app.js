@@ -17,8 +17,6 @@ const roomOf = s => {
   return expHas(s, 'IMAX') ? t.imax || null : expHas(s, 'UltraAVX') ? t.ultraavx || null : null;
 };
 const rankOf = s => (roomOf(s) || {}).rank || 99;
-// The IMAX rows in force: Comfort uses zone.from/best; Closer starts at zone.near[0] and aims for zone.near.
-const zoneFor = rm => { const z = rm.zone; return st.rowmode === 'closer' && z.near ? Object.assign({}, z, { from: z.near[0], best: z.near }) : z; };
 const has3D = D.shows.some(s => s.is3D);
 const crumbs = ['<a href="../">All movies</a>', ...(M.extraPages || []).map(p => `<a href="${esc(p.href)}">${esc(p.label)}</a>`)].join('');
 document.getElementById('root').innerHTML = `<header class="band"><div class="wrap">
@@ -34,7 +32,6 @@ document.getElementById('root').innerHTML = `<header class="band"><div class="wr
     <button data-v="all" aria-pressed="true">All</button><button data-v="3D" aria-pressed="false">3D</button><button data-v="2D" aria-pressed="false">2D</button>
   </div>
   <div class="seg" id="tags" role="group" aria-label="Format tags"></div>
-  <div class="seg" id="rowmode" role="group" aria-label="IMAX rows"${ROOMS ? '' : ' hidden'} title="IMAX rows: Comfort keeps the middle of the picture within about 25° of eye level; Closer allows about 32° for a bigger picture"><button data-v="comfort" aria-pressed="true">Comfort rows</button><button data-v="closer" aria-pressed="false">Closer rows</button></div>
   <button class="good" id="only" aria-pressed="false" title="Only showtimes with a sweet-spot block for my party">Good seats</button>
   <details class="pick" id="cinemas" hidden><summary id="cinSum">Cinemas</summary><div class="pickpanel" id="cinPanel"></div></details>
   <div class="key"><span><i style="background:var(--party)"></i>Best party block</span><span><i style="background:var(--good)"></i>Sweet-spot seat free</span><span><i style="background:var(--free)"></i>Free</span><span><i style="background:var(--occ)"></i>Taken</span>${ROOMS ? '<span><i class="cutk"></i>IMAX: too close in front</span>' : ''}</div>
@@ -46,7 +43,7 @@ document.getElementById('root').innerHTML = `<header class="band"><div class="wr
   <p class="note" id="note"></p>
 </div></main>`;
 const $ = id => document.getElementById(id);
-const st = { party: M.defaultParty || 5, fmt: 'all', rowmode: 'comfort', only: false, theatres: new Set(), tags: new Set(), dates: new Set() };
+const st = { party: M.defaultParty || 5, fmt: 'all', only: false, theatres: new Set(), tags: new Set(), dates: new Set() };
 // A tag is one or more experience words; a showtime needs all of them (so 'IMAX' also matches IMAX 70mm).
 const TAGS = M.tags || [];
 // tagMode: 'all' = showtime needs every selected tag, 'any' = at least one, 'one' = picking a tag deselects the others.
@@ -159,7 +156,7 @@ function render() {
     const L = D.layouts[s.layoutKey];
     const room = roomOf(s);
     const opts = { party: st.party };
-    const z = room && room.zone && zoneFor(room);
+    const z = room && room.zone;
     if (z) Object.assign(opts, { zone: z, latTol: z.latTol || 0.5, excludeCompanion: true });
     const r = A.analyze(L, s.available, opts);
     r.freeIds = s.available;
@@ -203,7 +200,7 @@ function render() {
     html += `<h2 class="th" data-name="${esc(D.theatres[t])}" data-city="${esc(cityOf(String(t)))}">${esc(D.theatres[t])} <span class="city">${esc(cityOf(String(t)))}</span></h2>`;
     const rooms = [...new Set([...dates.values()].flat().map(x => x.room).filter(Boolean))].sort((a, b) => a.rank - b.rank);
     for (const rm of rooms) {
-      const z = rm.zone && zoneFor(rm);
+      const z = rm.zone;
       const aim = z && (z.best.at(-1) !== z.best[0] ? `${z.best[0]}–${z.best.at(-1)}` : z.best[0]);
       html += `<p class="room"><span class="rank">#${rm.rank}</span> ${esc(rm.what)}`
         + (z ? ` · ${rm.screen ? esc(rm.screen) + ' screen' : 'screen size not published'} · good from row ${esc(z.from)} to ${esc(z.to)}, best ${esc(aim)}, middle of the row` : ' · good: about two-thirds back, middle of the row')
@@ -247,7 +244,7 @@ function render() {
     groups.get(k).push(x.s);
   }
   $('links').innerHTML = [...groups].map(([k, ss]) => `<div><strong>${esc(k)}</strong><br>${ss.map(s => `<a href="${esc(s.link)}" target="_blank" rel="noopener">${esc(tm(s.start))}</a>`).join(' · ')}</div>`).join('');
-  $('note').textContent = `Seat availability snapshot from ${D.generatedAt.replace('T', ' ')}; past showtimes are hidden. ${M.refresh ? 'Refreshes about every 3 hours.' : 'Frozen snapshot, no longer refreshing.'} Sweet spot = about two-thirds of the way back from the screen and near the centre line. D-BOX and wheelchair seats are not counted.${ROOMS ? ' IMAX rooms use their own rows instead (shown under each cinema): Comfort rows start where the middle of the picture is no more than about 25° above eye level, Closer rows at about 32°, only in the raised section behind any cross-aisle; good means the middle half of the row, nearest the centre first; companion seats are not counted there. Cinemas are listed best room first.' : ''}`;
+  $('note').textContent = `Seat availability snapshot from ${D.generatedAt.replace('T', ' ')}; past showtimes are hidden. ${M.refresh ? 'Refreshes about every 3 hours.' : 'Frozen snapshot, no longer refreshing.'} Sweet spot = about two-thirds of the way back from the screen and near the centre line. D-BOX and wheelchair seats are not counted.${ROOMS ? ' IMAX rooms use their own rows instead (shown under each cinema): rows start where the middle of the picture is no more than about 25° above eye level (row D in the 70mm and Scotiabank rooms), only in the raised section behind any cross-aisle; good means the middle half of the row, nearest the centre first; companion seats are not counted there. Cinemas are listed best room first.' : ''}`;
 }
 
 $('party').addEventListener('input', e => { const v = Math.max(1, Math.min(12, parseInt(e.target.value, 10) || 1)); st.party = v; render(); });
@@ -266,17 +263,6 @@ $('tags').addEventListener('click', e => {
   for (const x of $('tags').children) x.setAttribute('aria-pressed', String(st.tags.has(x.dataset.t)));
   render();
 });
-{
-  try { if (localStorage.getItem(slug + '-rows') === 'closer') st.rowmode = 'closer'; } catch (e) {}
-  const paintRows = () => { for (const x of $('rowmode').children) x.setAttribute('aria-pressed', String(x.dataset.v === st.rowmode)); };
-  paintRows();
-  $('rowmode').addEventListener('click', e => {
-    const b = e.target.closest('button'); if (!b) return;
-    st.rowmode = b.dataset.v; paintRows();
-    try { localStorage.setItem(slug + '-rows', st.rowmode); } catch (e) {}
-    render();
-  });
-}
 $('only').addEventListener('click', e => { st.only = !st.only; e.currentTarget.setAttribute('aria-pressed', String(st.only)); render(); });
 
 // Date chips: none selected = all dates. Picks are remembered per browser.
