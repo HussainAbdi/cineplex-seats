@@ -245,7 +245,7 @@ function render() {
     groups.get(k).push(x.s);
   }
   $('links').innerHTML = [...groups].map(([k, ss]) => `<div><strong>${esc(k)}</strong><br>${ss.map(s => `<a href="${esc(s.link)}" target="_blank" rel="noopener">${esc(tm(s.start))}</a>`).join(' · ')}</div>`).join('');
-  $('note').textContent = `Seat availability snapshot from ${D.generatedAt.replace('T', ' ')}; past showtimes are hidden. Re-run fetch.py to refresh. Sweet spot = about two-thirds of the way back from the screen and near the centre line. D-BOX and wheelchair seats are not counted.`;
+  $('note').textContent = `Seat availability snapshot from ${D.generatedAt.replace('T', ' ')}; past showtimes are hidden. Refreshes about every 3 hours. Sweet spot = about two-thirds of the way back from the screen and near the centre line. D-BOX and wheelchair seats are not counted.`;
 }
 
 $('party').addEventListener('input', e => { const v = Math.max(1, Math.min(12, parseInt(e.target.value, 10) || 1)); st.party = v; render(); });
