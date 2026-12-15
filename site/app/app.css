@@ -136,3 +136,5 @@ main .key{margin:14px 0 0;gap:4px 16px}
 @media(max-width:600px){:root{--th:36px}.tbar .wrap{font-size:16px}}
 @media(max-height:500px) and (orientation:landscape){.tbar{display:none}}
 @media(prefers-reduced-motion:reduce){.tbar,.pinned .tbar,.totop{transition:none}}
+/* Rank badge leading each cinema heading and the pinned cinema line. */
+.th .rank,.cur .rank{display:inline-block;font:600 .68em/1.35 Inter,system-ui,sans-serif;letter-spacing:0;color:var(--bg);background:var(--ink);border-radius:5px;padding:0 .38em;margin-right:.12em;vertical-align:.14em}
