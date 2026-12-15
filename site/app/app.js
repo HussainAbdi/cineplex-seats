@@ -37,6 +37,8 @@ const $ = id => document.getElementById(id);
 const st = { party: 5, fmt: 'all', only: false, theatres: new Set(), tags: new Set(), dates: new Set() };
 // A tag is one or more experience words; a showtime needs all of them (so 'IMAX' also matches IMAX 70mm).
 const TAGS = M.tags || [];
+// tagMode: 'all' = showtime needs every selected tag, 'any' = at least one, 'one' = picking a tag deselects the others.
+const TAG_MODE = M.tagMode || 'all';
 const hasTag = (s, t) => t.split(' ').every(w => (' ' + s.experience + ' ').includes(' ' + w + ' '));
 const day = d => new Date(d + 'T12:00:00');
 const wk = d => day(d).toLocaleDateString('en-CA', { weekday: 'short' });
@@ -137,7 +139,7 @@ function mapSvg(L, res) {
 
 function render() {
   const now = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16); // local time, like s.start
-  const shows = D.shows.filter(s => s.start.slice(0, 16) >= now && (!st.dates.size || st.dates.has(s.date)) && matchT(s) &&(st.fmt === 'all' || fmtOf(s) === st.fmt) && [...st.tags].every(t => hasTag(s, t)));
+  const shows = D.shows.filter(s => s.start.slice(0, 16) >= now && (!st.dates.size || st.dates.has(s.date)) && matchT(s) &&(st.fmt === 'all' || fmtOf(s) === st.fmt) && (!st.tags.size || [...st.tags][TAG_MODE === 'any' ? 'some' : 'every'](t => hasTag(s, t))));
   const rows = shows.map(s => {
     const L = D.layouts[s.layoutKey];
     const r = A.analyze(L, s.available, { party: st.party });
@@ -223,8 +225,9 @@ $('tags').innerHTML = TAGS.map(t => `<button data-t="${esc(t)}" aria-pressed="fa
 $('tags').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   const t = b.dataset.t, on = !st.tags.has(t);
+  if (TAG_MODE === 'one') st.tags.clear();
   if (on) st.tags.add(t); else st.tags.delete(t);
-  b.setAttribute('aria-pressed', String(on));
+  for (const x of $('tags').children) x.setAttribute('aria-pressed', String(st.tags.has(x.dataset.t)));
   render();
 });
 $('only').addEventListener('click', e => { st.only = !st.only; e.currentTarget.setAttribute('aria-pressed', String(st.only)); render(); });
