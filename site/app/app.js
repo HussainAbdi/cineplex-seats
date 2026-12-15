@@ -19,6 +19,7 @@ const roomOf = s => {
 const rankOf = s => (roomOf(s) || {}).rank || 99;
 const has3D = D.shows.some(s => s.is3D);
 const crumbs = ['<a href="../">All movies</a>', ...(M.extraPages || []).map(p => `<a href="${esc(p.href)}">${esc(p.label)}</a>`)].join('');
+const keyHtml = `<div class="key"><span><i style="background:var(--party)"></i>Best party block</span><span><i style="background:var(--good)"></i>Sweet-spot seat free</span><span><i style="background:var(--free)"></i>Free</span><span><i style="background:var(--occ)"></i>Taken</span>${ROOMS ? '<span><i class="cutk"></i>IMAX: too close in front</span>' : ''}</div>`;
 document.getElementById('root').innerHTML = `<header class="band"><div class="wrap">
   <p class="crumbs">${crumbs}</p>
   <h1>${esc(M.title)} seat finder${region.label ? ', ' + esc(region.label) : ''}</h1>
@@ -27,17 +28,18 @@ document.getElementById('root').innerHTML = `<header class="band"><div class="wr
 </div></header>
 
 <div class="bar band" id="bar"><div class="wrap ctl">
-  <label for="party">Party size <input id="party" type="number" min="1" max="12" value="${M.defaultParty || 5}"></label>
+  <label for="party">Party<span class="sz"> size</span> <input id="party" type="number" min="1" max="12" value="${M.defaultParty || 5}"></label>
   <div class="seg" id="fmt" role="group" aria-label="Format"${has3D ? '' : ' hidden'}>
     <button data-v="all" aria-pressed="true">All</button><button data-v="3D" aria-pressed="false">3D</button><button data-v="2D" aria-pressed="false">2D</button>
   </div>
   <div class="seg" id="tags" role="group" aria-label="Format tags"></div>
   <button class="good" id="only" aria-pressed="false" title="Only showtimes with a sweet-spot block for my party">Good seats</button>
   <details class="pick" id="cinemas" hidden><summary id="cinSum">Cinemas</summary><div class="pickpanel" id="cinPanel"></div></details>
-  <div class="key"><span><i style="background:var(--party)"></i>Best party block</span><span><i style="background:var(--good)"></i>Sweet-spot seat free</span><span><i style="background:var(--free)"></i>Free</span><span><i style="background:var(--occ)"></i>Taken</span>${ROOMS ? '<span><i class="cutk"></i>IMAX: too close in front</span>' : ''}</div>
+  ${keyHtml}
 </div><div class="wrap dates" id="dates" role="group" aria-label="Dates"></div><div class="wrap cur" id="cur" style="visibility:hidden">&nbsp;</div></div>
 
 <main class="band"><div class="wrap">
+  ${keyHtml.replace('class="key"', 'class="key keym"')}
   <div id="out"></div>
   <details id="linkbox"><summary>All preview links</summary><div class="links" id="links"></div></details>
   <p class="note" id="note"></p>
@@ -132,7 +134,7 @@ function updateCur() {
   curName = name;
   const el = $('cur');
   el.style.visibility = h ? 'visible' : 'hidden';
-  if (h) el.innerHTML = `${esc(h.dataset.name)} <span class="city">${esc(h.dataset.city)}</span>`;
+  if (h) el.innerHTML = `${esc(h.dataset.name.replace(/^Cineplex (Cinemas|Odeon) /, ''))} <span class="city">${esc(h.dataset.city)}</span>`;
 }
 addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(updateCur); } }, { passive: true });
 
