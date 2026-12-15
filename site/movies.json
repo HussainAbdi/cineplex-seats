@@ -56,10 +56,18 @@
       "defaultCities": [
         "Toronto",
         "Mississauga",
+        "Richmond Hill",
         "Vaughan"
       ],
       "tagMode": "one",
-      "defaultParty": 3
+      "defaultParty": 3,
+      "cityOrder": [
+        "Toronto",
+        "Mississauga",
+        "Richmond Hill",
+        "Vaughan",
+        "Milton"
+      ]
     },
     {
       "slug": "doomsday",
