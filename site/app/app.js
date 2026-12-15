@@ -56,7 +56,7 @@ for (const s of D.shows) s.available = s.available.map(i => typeof i === 'number
 const tids = Object.keys(D.theatres);
 const cityOf = t => D.cities[String(t)];
 // City order comes from the catalog's region (falls back to the snapshot's), then A–Z.
-const order = region.cityOrder || D.cityOrder || [];
+const order = M.cityOrder || region.cityOrder || D.cityOrder || []; // a movie can override its region's order
 const cityRank = c => order.includes(c) ? order.indexOf(c) : order.length;
 const cities = [...new Set(tids.map(cityOf))].sort((a, b) => cityRank(a) - cityRank(b) || a.localeCompare(b));
 const tName = t => D.theatres[t];
