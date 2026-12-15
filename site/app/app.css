@@ -123,3 +123,16 @@ main .key{margin:14px 0 0;gap:4px 16px}
 .nw2{white-space:nowrap}
 @media(max-width:380px){.room{font-size:12px}}
 @media(max-width:340px){.nw2{white-space:normal}}
+/* Pinned state: a slim title bar slides in above the sticky controls once the header has scrolled away;
+   a back-to-top button appears while scrolling up. Landscape phones keep the screen and drop the title bar. */
+:root{--th:44px}
+.tbar{position:fixed;top:env(safe-area-inset-top,0px);left:0;right:0;z-index:6;height:var(--th);display:flex;align-items:center;background:var(--bg);border-bottom:1px solid var(--line);transform:translateY(-110%);visibility:hidden;transition:transform .18s ease,visibility 0s .18s}
+.tbar .wrap{width:100%;font:600 20px/1.1 Literata,Georgia,serif;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pinned .tbar{transform:none;visibility:visible;transition:transform .18s ease}
+.pinned .bar{top:calc(env(safe-area-inset-top,0px) + var(--th));border-top-color:transparent}
+.totop{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:max(16px,env(safe-area-inset-bottom,0px));z-index:7;width:48px;height:48px;border-radius:50%;border:0;background:var(--ink);color:var(--bg);font:600 22px/1 Inter,system-ui,sans-serif;box-shadow:0 4px 14px rgb(0 0 0/.25);cursor:pointer;opacity:0;transform:translateY(16px);pointer-events:none;transition:opacity .18s,transform .18s}
+.totop.show{opacity:1;transform:none;pointer-events:auto}
+.totop:focus-visible{outline:2px solid var(--good);outline-offset:3px}
+@media(max-width:600px){:root{--th:36px}.tbar .wrap{font-size:16px}}
+@media(max-height:500px) and (orientation:landscape){.tbar{display:none}}
+@media(prefers-reduced-motion:reduce){.tbar,.pinned .tbar,.totop{transition:none}}
