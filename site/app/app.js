@@ -145,7 +145,7 @@ function updateCur() {
   curName = name;
   const el = $('cur');
   el.style.visibility = h ? 'visible' : 'hidden';
-  if (h) el.innerHTML = `${esc(h.dataset.name.replace(/^Cineplex (Cinemas|Odeon) /, ''))} <span class="city">${esc(h.dataset.city)}</span>`;
+  if (h) el.innerHTML = `${h.dataset.rank ? `<span class="rank">#${esc(h.dataset.rank)}</span> ` : ''}${esc(h.dataset.name.replace(/^Cineplex (Cinemas|Odeon) /, ''))} <span class="city">${esc(h.dataset.city)}</span>`;
 }
 addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(() => { updateCur(); updatePin(); }); } }, { passive: true });
 
@@ -227,7 +227,10 @@ function render() {
     order.sort((a, b) => best(a) - best(b));
   }
   for (const [t, dates] of order) {
-    html += `<h2 class="th" data-name="${esc(D.theatres[t])}" data-city="${esc(cityOf(String(t)))}">${esc(D.theatres[t])} <span class="city">${esc(cityOf(String(t)))}</span></h2>`;
+    // A cinema's rank is its best room on show; it leads the heading and the pinned cinema line.
+    const rk = ROOMS ? Math.min(...[...dates.values()].flat().map(x => rankOf(x.s))) : 99;
+    const rank = rk < 99 ? String(rk) : '';
+    html += `<h2 class="th" data-name="${esc(D.theatres[t])}" data-rank="${rank}" data-city="${esc(cityOf(String(t)))}">${rank ? `<span class="rank">#${rank}</span> ` : ''}${esc(D.theatres[t])} <span class="city">${esc(cityOf(String(t)))}</span></h2>`;
     const rooms = [...new Set([...dates.values()].flat().map(x => x.room).filter(Boolean))].sort((a, b) => a.rank - b.rank);
     for (const rm of rooms) {
       const z = rm.zone;
@@ -236,7 +239,7 @@ function render() {
       const parts = rm.what.split(' · ').concat(z ? [rm.screen ? rm.screen + ' screen' : 'screen size not published'] : []);
       const seats = z ? [`for good seats: rows ${z.from} to ${z.to},`, `best ${aim},`, 'middle of the row'] : ['for good seats: about two-thirds back,', 'middle of the row'];
       const nw = t => `<span class="nw">${esc(t)}</span>`;
-      html += `<p class="room"><span class="rank">#${rm.rank}</span> ${parts.map(t => nw(t + ' ·')).join(' ')} <span class="nw2">${seats.map(nw).join(' ')}</span></p>`;
+      html += `<p class="room">${rooms.length > 1 ? `<span class="rank">#${rm.rank}</span> ` : ''}${parts.map(t => nw(t + ' ·')).join(' ')} <span class="nw2">${seats.map(nw).join(' ')}</span></p>`;
     }
     for (const [d, xs] of dates) {
       const nHit = xs.filter(x => x.hit).length;
