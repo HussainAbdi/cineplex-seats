@@ -1,5 +1,5 @@
 __pycache__/
 *.pyc
-*.json
-*.js
-!analysis.js
+# Snapshots are rebuilt by the refresh workflow; frozen movies keep theirs in git.
+site/*/data.js
+!site/doomsday/data.js

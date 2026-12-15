@@ -4,6 +4,8 @@ on:
   schedule:
     - cron: '0 */3 * * *'
   workflow_dispatch:
+  push:
+    branches: [main]
 
 permissions:
   contents: read
@@ -28,20 +30,14 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Fetch seat data
-        run: |
-          python fetch.py \
-            --theatres 7402,7130,7199,7400,7406,7260,7420,7408,7213,7404,7298,7115,7405,7411,7122,7273,7123,7312,7285 \
-            --out /tmp/raw.json
-
-      - name: Merge and compact
-        run: python merge.py gta/data.js /tmp/raw.json
+      - name: Refresh live movies (those with refresh true in site/movies.json)
+        run: python ingest/snapshot.py --refreshing
 
       - uses: actions/configure-pages@v5
 
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: gta
+          path: site
 
       - id: deploy
         uses: actions/deploy-pages@v4

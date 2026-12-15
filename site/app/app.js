@@ -1,110 +1,43 @@
-<title>Doomsday Seat Finder GTA</title>
-<meta name="claude:viewport-fit-sides" content="cover">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<style>
-/* VOICE work tool, dense and exact
-   IDEA a box-office seating chart: every showtime's actual house, drawn small, side by side
-   PICTURE the wall of mini seat maps, the sweet spot and the party block marked on each
-   COLOUR white ground, ink #10131a, prussian #0b4f8a for good seats, carmine #c1121f for the party block
-   TYPE Literata 600 display + Inter text
-   LAYOUT title and figures across the top, sticky controls, then one row of maps per date; phone stacks tiles two-up */
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1217);--ink:light-dark(#10131a,#e8eaef);--mute:light-dark(#5b6170,#9aa1b1);--line:light-dark(#e3e5ea,#262b35);--panel:light-dark(#f6f7f9,#161a22);--occ:light-dark(#d9dce2,#2c313c);--free:light-dark(#9fb6cf,#4b627c);--good:light-dark(#0b4f8a,#5ea2e6);--party:light-dark(#c1121f,#ff5a66);--screen:light-dark(#10131a,#c9ced8)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-body{background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;margin:0}
-.band{padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
-.wrap{max-width:1320px;margin:0 auto}
-header.band{padding-block:28px 18px}
-h1{font:600 clamp(30px,4.4vw,46px)/1.05 Literata,Georgia,serif;letter-spacing:-.02em;margin:0 0 8px}
-.lede{font-size:16px;max-width:68ch;margin:0}
-.lede b{color:var(--party)}
-.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:10px;margin-top:18px;max-width:760px}
-.fig1{border-top:2px solid var(--ink);padding-top:6px}
-.fig1 strong{display:block;font:600 30px/1.1 Literata,Georgia,serif}
-.fig1 span{color:var(--mute);font-size:13px}
-.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px);border-block:1px solid var(--line);padding-block:10px}
-body::before{content:"";position:fixed;inset:0 0 auto 0;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:6}
-.ctl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
-.ctl label{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mute)}
-.ctl input[type=number],.ctl select{font:16px Inter,system-ui,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--mute);border-radius:6px;padding:6px 8px;min-height:40px}
-.ctl input[type=number]{width:4.5em}
-.seg{display:inline-flex;border:1px solid var(--mute);border-radius:6px;overflow:hidden}
-.seg button{font:500 14px Inter,system-ui,sans-serif;background:var(--bg);color:var(--ink);border:0;padding:0 14px;min-height:40px;cursor:pointer}
-.seg button+button{border-left:1px solid var(--line)}
-.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-.good{font:600 14px Inter,system-ui,sans-serif;background:var(--bg);color:var(--party);border:2px solid var(--party);border-radius:6px;padding:0 16px;min-height:40px;cursor:pointer}
-.good:hover{background:color-mix(in srgb,var(--party) 10%,var(--bg))}
-.good[aria-pressed=true]{background:var(--party);color:#fff}
-.key{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin-left:auto}
-.key i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
-main.band{padding-block:8px 40px}
-h2{font:600 26px/1.1 Literata,Georgia,serif;letter-spacing:-.01em;margin:28px 0 2px}
-.day{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:12px;padding-block:16px;border-bottom:1px solid var(--line)}
-.dlabel strong{display:block;font:600 22px/1.1 Literata,Georgia,serif}
-.dlabel span{font-size:13px;color:var(--mute)}
-.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:12px}
-.tile{display:block;color:inherit;text-decoration:none;border:1px solid var(--line);border-radius:8px;padding:10px;background:var(--bg)}
-.tile:hover,.tile:focus-visible{border-color:var(--good);outline:none}
-.tile.hit{border-color:var(--party);box-shadow:inset 0 0 0 1px var(--party)}
-.thead{display:flex;align-items:baseline;gap:8px;margin-bottom:6px}
-.thead strong{font:600 20px/1 Literata,Georgia,serif;white-space:nowrap}
-.pill{font-size:12px;font-weight:600;padding:1px 7px;border-radius:99px;border:1px solid currentColor;white-space:nowrap}
-.aud{margin-left:auto;font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.map{display:block;width:100%;height:auto}
-.mapslot{width:100%}
-h2.th{border-top:3px solid var(--ink);padding-top:14px;margin-top:40px;scroll-margin-top:120px}
-h2.th::before,.cur::before{content:"";display:inline-block;width:0;height:0;border-block:.32em solid transparent;border-left:.55em solid var(--party);margin-right:.4em;vertical-align:.08em}
-h2.th .city,.cur .city{font:400 15px Inter,system-ui,sans-serif;color:var(--mute)}
-.cur{font:600 26px/1.1 Literata,Georgia,serif;letter-spacing:-.01em;margin-top:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.stats{font-size:13px;margin-top:6px;line-height:1.45}
-.stats .g{color:var(--good);font-weight:600}
-.stats .p{color:var(--party);font-weight:600}
-.stats .m{color:var(--mute)}
-.go{display:block;margin-top:6px;font-size:13px;font-weight:600;color:var(--good)}
-.empty{color:var(--mute);padding:24px 0}
-details{margin-top:32px;border-top:2px solid var(--ink);padding-top:10px}
-summary{font:600 20px Literata,Georgia,serif;cursor:pointer}
-.links{columns:3 260px;font-size:14px;margin-top:10px}
-.links div{break-inside:avoid;margin-bottom:10px}
-.links a{color:var(--good)}
-.note{font-size:13px;color:var(--mute);margin-top:14px;max-width:80ch}
-@media(max-width:600px){.day{grid-template-columns:1fr}.tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.tile{padding:7px}.thead strong{font-size:17px}.aud{display:none}.key{margin-left:0}}
-</style>
-
-<header class="band"><div class="wrap">
-  <h1>Avengers: Doomsday seat finder, GTA</h1>
+// Seat finder page, shared by every movie. A movie's folder holds a stub index.html
+// (<body data-movie="slug">) and its data.js; titles, tags and defaults come from ../movies.json.
+(async () => {
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const slug = document.body.dataset.movie;
+let catalog = { movies: [], regions: {} };
+try { catalog = await (await fetch('../movies.json')).json(); } catch (e) {}
+const M = catalog.movies.find(m => m.slug === slug) || { slug, title: slug, tags: [] };
+const region = catalog.regions[M.region] || {};
+const D = window.DATA, A = window.SeatAnalysis;
+const has3D = D.shows.some(s => s.is3D);
+const crumbs = ['<a href="../">All movies</a>', ...(M.extraPages || []).map(p => `<a href="${esc(p.href)}">${esc(p.label)}</a>`)].join('');
+document.getElementById('root').innerHTML = `<header class="band"><div class="wrap">
+  <p class="crumbs">${crumbs}</p>
+  <h1>${esc(M.title)} seat finder${region.label ? ', ' + esc(region.label) : ''}</h1>
   <p class="lede" id="lede">Loading showtimes…</p>
   <div class="figs" id="figs"></div>
 </div></header>
 
 <div class="bar band" id="bar"><div class="wrap ctl">
   <label for="party">Party size <input id="party" type="number" min="1" max="12" value="5"></label>
-  <div class="seg" id="fmt" role="group" aria-label="Format">
+  <div class="seg" id="fmt" role="group" aria-label="Format"${has3D ? '' : ' hidden'}>
     <button data-v="all" aria-pressed="true">All</button><button data-v="3D" aria-pressed="false">3D</button><button data-v="2D" aria-pressed="false">2D</button>
   </div>
   <div class="seg" id="tags" role="group" aria-label="Format tags"></div>
   <button class="good" id="only" aria-pressed="false" title="Only showtimes with a sweet-spot block for my party">Good seats</button>
   <label for="theatre" id="theatreWrap" hidden>Theatre <select id="theatre"></select></label>
   <div class="key"><span><i style="background:var(--party)"></i>Best party block</span><span><i style="background:var(--good)"></i>Sweet-spot seat free</span><span><i style="background:var(--free)"></i>Free</span><span><i style="background:var(--occ)"></i>Taken</span></div>
-</div><div class="wrap cur" id="cur" style="visibility:hidden">&nbsp;</div></div>
+</div><div class="wrap dates" id="dates" role="group" aria-label="Dates"></div><div class="wrap cur" id="cur" style="visibility:hidden">&nbsp;</div></div>
 
 <main class="band"><div class="wrap">
   <div id="out"></div>
   <details id="linkbox"><summary>All preview links</summary><div class="links" id="links"></div></details>
   <p class="note" id="note"></p>
-</div></main>
-
-<script src="analysis.js"></script>
-<script src="data.js"></script>
-<script>
-{
-const D = window.DATA, A = window.SeatAnalysis;
-const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+</div></main>`;
 const $ = id => document.getElementById(id);
-const st = { party: 5, fmt: 'all', only: false, theatre: 'all', tags: new Set() };
-const TAGS = ['UltraAVX'];
-const hasTag = (s, t) => (' ' + s.experience + ' ').includes(' ' + t + ' ');
+const st = { party: 5, fmt: 'all', only: false, theatre: 'all', tags: new Set(), dates: new Set() };
+// A tag is one or more experience words; a showtime needs all of them (so 'IMAX' also matches IMAX 70mm).
+const TAGS = M.tags || [];
+const hasTag = (s, t) => t.split(' ').every(w => (' ' + s.experience + ' ').includes(' ' + w + ' '));
 const day = d => new Date(d + 'T12:00:00');
 const wk = d => day(d).toLocaleDateString('en-CA', { weekday: 'short' });
 const md = d => day(d).toLocaleDateString('en-CA', { month: 'short', day: 'numeric' });
@@ -112,7 +45,7 @@ const tm = s => { const [h, m] = s.slice(11, 16).split(':').map(Number); return 
 const fmtOf = s => s.is3D ? '3D' : '2D';
 const expOf = s => {
   const base = s.experience.split(' ').filter(w => !['3D', 'Laser', 'Projection', 'Dolby', 'Atmos', 'Recliner', 'Regular'].includes(w)).join(' ');
-  return `${base || 'Regular'} ${fmtOf(s)}`;
+  return s.is3D ? `${base || 'Regular'} 3D` : (base || 'Regular');
 };
 
 for (const L of Object.values(D.layouts)) A.prepare(L);
@@ -160,7 +93,8 @@ function mapSvg(L, res) {
 }
 
 function render() {
-  const shows = D.shows.filter(s => matchT(s) &&(st.fmt === 'all' || fmtOf(s) === st.fmt) && [...st.tags].every(t => hasTag(s, t)));
+  const now = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16); // local time, like s.start
+  const shows = D.shows.filter(s => s.start.slice(0, 16) >= now && (!st.dates.size || st.dates.has(s.date)) && matchT(s) &&(st.fmt === 'all' || fmtOf(s) === st.fmt) && [...st.tags].every(t => hasTag(s, t)));
   const rows = shows.map(s => {
     const L = D.layouts[s.layoutKey];
     const r = A.analyze(L, s.available, { party: st.party });
@@ -232,7 +166,7 @@ function render() {
     groups.get(k).push(x.s);
   }
   $('links').innerHTML = [...groups].map(([k, ss]) => `<div><strong>${esc(k)}</strong><br>${ss.map(s => `<a href="${esc(s.link)}" target="_blank" rel="noopener">${esc(tm(s.start))}</a>`).join(' · ')}</div>`).join('');
-  $('note').textContent = `Seat availability snapshot from ${D.generatedAt.replace('T', ' ')}; re-run fetch.py to refresh. Sweet spot = about two-thirds of the way back from the screen and near the centre line. D-BOX and wheelchair seats are not counted.`;
+  $('note').textContent = `Seat availability snapshot from ${D.generatedAt.replace('T', ' ')}; past showtimes are hidden. ${M.refresh ? 'Refreshes about every 3 hours.' : 'Frozen snapshot, no longer refreshing.'} Sweet spot = about two-thirds of the way back from the screen and near the centre line. D-BOX and wheelchair seats are not counted.`;
 }
 
 $('party').addEventListener('input', e => { const v = Math.max(1, Math.min(12, parseInt(e.target.value, 10) || 1)); st.party = v; render(); });
@@ -252,6 +186,28 @@ $('tags').addEventListener('click', e => {
 });
 $('only').addEventListener('click', e => { st.only = !st.only; e.currentTarget.setAttribute('aria-pressed', String(st.only)); render(); });
 $('theatre').addEventListener('change', e => { st.theatre = e.target.value; render(); });
-render();
+
+// Date chips: none selected = all dates. Picks are remembered per browser.
+{
+  const now = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+  const all = [...new Set(D.shows.filter(s => s.start.slice(0, 16) >= now).map(s => s.date))].sort();
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem(slug + '-dates')); } catch (e) {}
+  for (const d of (Array.isArray(saved) ? saved : M.defaultDates || [])) if (all.includes(d)) st.dates.add(d);
+  const paint = () => {
+    for (const b of $('dates').children) b.setAttribute('aria-pressed', String(b.dataset.d ? st.dates.has(b.dataset.d) : !st.dates.size));
+    try { localStorage.setItem(slug + '-dates', JSON.stringify([...st.dates])); } catch (e) {}
+  };
+  $('dates').innerHTML = `<button data-d="">All dates<small>${all.length} days</small></button>` +
+    all.map(d => `<button data-d="${esc(d)}">${esc(wk(d))}<small>${esc(md(d))}</small></button>`).join('');
+  $('dates').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    const d = b.dataset.d;
+    if (!d) st.dates.clear(); else if (st.dates.has(d)) st.dates.delete(d); else st.dates.add(d);
+    paint(); render();
+  });
+  paint();
+  $('dates').querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
 }
-</script>
+render();
+})();

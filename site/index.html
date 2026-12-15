@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cineplex seat finder</title>
+<meta name="claude:search" content="A list of the seat finder pages for movies at Cineplex theatres around Toronto. Each entry opens a wall of mini seat maps for every upcoming showtime, with the best seats for a group highlighted. Shows which movies are still refreshing and which are frozen snapshots.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app/app.css">
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <h1>Cineplex seat finder</h1>
+  <p class="lede">Pick a movie to see every showtime's seat map, with the best seats for your group marked.</p>
+</div></header>
+<main class="band"><div class="wrap" id="movies"></div></main>
+<script>
+{
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+fetch('movies.json').then(r => r.json()).then(cat => {
+  document.getElementById('movies').innerHTML = cat.movies.map(m => `
+    <a class="movie" href="${esc(m.slug)}/">
+      <h2>${esc(m.title)}</h2>
+      <span class="pill">${m.refresh ? 'Live, refreshes every 3 hours' : 'Frozen snapshot'}</span>
+      <p>${esc((cat.regions[m.region] || {}).name || '')} · ${m.tags.map(esc).join(', ')}</p>
+    </a>`).join('');
+}).catch(() => { document.getElementById('movies').textContent = 'Could not load the movie list.'; });
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,115 @@
+<title>GTA Cineplex Map</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work reference, quiet and exact
+   IDEA a transit-style locator plate: the lake, the shore, numbered stops
+   PICTURE the GTA drawn from real coordinates, every Cineplex marked by status
+   COLOUR white ground, ink #10131a, prussian #0b4f8a included, carmine #c1121f excluded, grey not added, pale blue lake
+   TYPE Literata 600 display + Inter text
+   LAYOUT title and tally across the top; map 62% left, numbered list right; phone stacks map then list */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1217);--ink:light-dark(#10131a,#e8eaef);--mute:light-dark(#5b6170,#9aa1b1);--line:light-dark(#e3e5ea,#262b35);--lake:light-dark(#dbe8f4,#14263a);--land:light-dark(#fbfbfc,#12161d);--inc:light-dark(#0b4f8a,#5ea2e6);--exc:light-dark(#c1121f,#ff5a66);--not:light-dark(#8a909c,#7b8292)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;margin:0}
+.band{padding-block:28px 40px;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1320px;margin:0 auto}
+h1{font:600 clamp(30px,4.4vw,46px)/1.05 Literata,Georgia,serif;letter-spacing:-.02em;margin:0 0 8px}
+.lede{font-size:16px;max-width:72ch;margin:0 0 18px}
+.grid{display:grid;grid-template-columns:minmax(0,62fr) minmax(0,38fr);gap:28px;align-items:start}
+.fig{position:relative;height:min(78vh,720px);min-height:420px;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--land)}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.fig text{font:500 12px Inter,system-ui,sans-serif}
+.key{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin-top:8px}
+.dot{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;font:600 11px Inter,system-ui,sans-serif;color:#fff;flex:none}
+.dot.included{background:var(--inc)}.dot.excluded{background:var(--exc)}.dot.not{background:var(--bg);color:var(--ink);border:2px solid var(--not)}
+h2{font:600 20px/1.2 Literata,Georgia,serif;margin:0 0 8px;padding-top:10px;border-top:2px solid var(--ink)}
+h2+ol{margin-bottom:22px}
+ol{list-style:none;margin:0;padding:0}
+li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px;padding:7px 4px;border-bottom:1px solid var(--line);cursor:default;border-radius:4px}
+li.on{background:color-mix(in srgb,var(--inc) 10%,transparent)}
+li b{font-weight:600}
+li .sub{grid-column:2;font-size:13px;color:var(--mute)}
+li .why{color:var(--exc)}
+.note{font-size:13px;color:var(--mute);margin-top:14px;max-width:80ch}
+@media(max-width:820px){.grid{grid-template-columns:1fr}.fig{height:62vh;min-height:360px}}
+</style>
+
+<div class="band"><div class="wrap">
+  <h1>GTA Cineplex theatres</h1>
+  <p class="lede" id="lede"></p>
+  <div class="grid">
+    <div>
+      <div class="fig" id="fig"><svg id="map" role="img" aria-label="Map of GTA Cineplex theatres"></svg></div>
+      <div class="key"><span><span class="dot included" style="width:12px;height:12px"></span> In the seat finder</span><span><span class="dot not" style="width:12px;height:12px"></span> Not added</span><span><span class="dot excluded" style="width:12px;height:12px"></span> Excluded</span></div>
+    </div>
+    <div id="list"></div>
+  </div>
+  <p class="note">Theatre locations from Cineplex's theatre list. Shoreline is approximate. Formats are what each theatre lists for Avengers: Doomsday (D-BOX and ScreenX left out); "Dec 18" is that day's number of showtimes. Only Cineplex-owned theatres are shown, so Imagine, Landmark and independents are not on the map.</p>
+</div></div>
+
+<script src="map-data.js"></script>
+<script>
+{
+const T = window.THEATRES;
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ORDER = ['included', 'not added', 'excluded'];
+const CITY = ['Milton', 'Toronto', 'Mississauga', 'Oakville'];
+const cityRank = c => (CITY.includes(c) ? CITY.indexOf(c) : 9) + c;
+T.sort((a, b) => ORDER.indexOf(a.status) - ORDER.indexOf(b.status) || cityRank(a.city).localeCompare(cityRank(b.city)) || a.short.localeCompare(b.short));
+T.forEach((t, i) => t.n = i + 1);
+const cls = s => s === 'not added' ? 'not' : s;
+const count = s => T.filter(t => t.status === s).length;
+
+document.getElementById('lede').textContent = `${count('included')} of ${T.length} Cineplex theatres in the GTA are in the seat finder. ${count('not added')} are not added yet and ${count('excluded')} are excluded.`;
+
+const heads = { included: 'In the seat finder', 'not added': 'Not added yet', excluded: 'Excluded' };
+document.getElementById('list').innerHTML = ORDER.map(s => `<h2>${heads[s]} (${count(s)})</h2><ol>${T.filter(t => t.status === s).map(t => `
+  <li data-n="${t.n}"><span class="dot ${cls(t.status)}">${t.n}</span><span><b>${esc(t.short)}</b> · ${esc(t.city)}</span>
+  <span class="sub">${t.reason ? `<span class="why">${esc(t.reason)}</span> · ` : ''}${t.formats && t.formats.length ? esc(t.formats.join(', ')) : 'Not showing Doomsday'}${t.doomsday ? ` · ${t.doomsday} shows Dec 18` : ''}</span></li>`).join('')}</ol>`).join('');
+
+const SHORE = [[43.25,-79.95],[43.29,-79.88],[43.31,-79.80],[43.34,-79.77],[43.38,-79.72],[43.42,-79.68],[43.46,-79.64],[43.50,-79.60],[43.54,-79.58],[43.57,-79.55],[43.60,-79.51],[43.625,-79.48],[43.635,-79.43],[43.638,-79.38],[43.625,-79.35],[43.655,-79.31],[43.675,-79.26],[43.70,-79.23],[43.73,-79.19],[43.765,-79.14],[43.80,-79.10],[43.83,-79.05],[43.845,-79.00],[43.855,-78.93],[43.86,-78.85],[43.875,-78.75],[43.89,-78.60]];
+const B = { s: 43.28, n: 44.12, w: -79.95, e: -78.62 }, K = Math.cos(43.7 * Math.PI / 180);
+const svg = document.getElementById('map'), fig = document.getElementById('fig');
+let hi = null;
+
+function draw() {
+  const W = fig.clientWidth, H = fig.clientHeight, pad = 26;
+  const sx = (W - 2 * pad) / ((B.e - B.w) * K), sy = (H - 2 * pad) / (B.n - B.s), sc = Math.min(sx, sy);
+  const ox = (W - (B.e - B.w) * K * sc) / 2, oy = (H - (B.n - B.s) * sc) / 2;
+  const P = (lat, lon) => [ox + (lon - B.w) * K * sc, oy + (B.n - lat) * sc];
+  const shore = SHORE.map(([a, o]) => P(a, o));
+  const lake = `M${shore.map(p => p.map(v => v.toFixed(1)).join(',')).join('L')}L${W + 10},${shore.at(-1)[1].toFixed(1)}L${W + 10},${H + 10}L-10,${H + 10}L-10,${shore[0][1].toFixed(1)}Z`;
+  const r = W < 520 ? 9 : 11;
+  const pts = T.map(t => { const [x, y] = P(t.lat, t.lon); return { t, x0: x, y0: y, x, y }; });
+  for (let it = 0; it < 120; it++) {
+    for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) {
+      const a = pts[i], b = pts[j], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 0.01, min = 2 * r + 3;
+      if (d < min) { const m = (min - d) / 2, ux = dx / d, uy = dy / d; a.x -= ux * m; a.y -= uy * m; b.x += ux * m; b.y += uy * m; }
+    }
+    for (const p of pts) { p.x += (p.x0 - p.x) * 0.02; p.y += (p.y0 - p.y) * 0.02; }
+  }
+  const [lx, ly] = P(43.47, -79.15);
+  svg.innerHTML = `<path d="${lake}" fill="var(--lake)" stroke="color-mix(in srgb,var(--inc) 35%,transparent)" stroke-width="1"/>
+    <text x="${lx}" y="${ly}" fill="var(--mute)" text-anchor="middle" style="font:italic 500 14px Literata,Georgia,serif">Lake Ontario</text>
+    ${pts.map(p => Math.hypot(p.x - p.x0, p.y - p.y0) > 4 ? `<line x1="${p.x0.toFixed(1)}" y1="${p.y0.toFixed(1)}" x2="${p.x.toFixed(1)}" y2="${p.y.toFixed(1)}" stroke="var(--mute)" stroke-width="1"/><circle cx="${p.x0.toFixed(1)}" cy="${p.y0.toFixed(1)}" r="2" fill="var(--ink)"/>` : '').join('')}
+    ${pts.map(p => { const c = cls(p.t.status), on = hi === p.t.n;
+      const fill = c === 'included' ? 'var(--inc)' : c === 'excluded' ? 'var(--exc)' : 'var(--bg)';
+      const ink = c === 'not' ? 'var(--ink)' : '#fff';
+      return `<g data-n="${p.t.n}" style="cursor:default"><title>${esc(p.t.name)} (${esc(p.t.status)})</title><circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${on ? r + 3 : r}" fill="${fill}" stroke="${c === 'not' ? 'var(--not)' : on ? 'var(--ink)' : 'var(--bg)'}" stroke-width="2"/><text x="${p.x.toFixed(1)}" y="${(p.y + 4).toFixed(1)}" text-anchor="middle" fill="${ink}" style="font:600 ${r < 11 ? 9 : 11}px Inter,system-ui,sans-serif">${p.t.n}</text></g>`; }).join('')}`;
+}
+
+function setHi(n) {
+  hi = n;
+  for (const li of document.querySelectorAll('li[data-n]')) li.classList.toggle('on', +li.dataset.n === n);
+  draw();
+}
+document.getElementById('list').addEventListener('mouseover', e => { const li = e.target.closest('li[data-n]'); if (li && +li.dataset.n !== hi) setHi(+li.dataset.n); });
+document.getElementById('list').addEventListener('mouseleave', () => setHi(null));
+svg.addEventListener('mouseover', e => { const g = e.target.closest('g[data-n]'); if (g && +g.dataset.n !== hi) setHi(+g.dataset.n); });
+svg.addEventListener('mouseleave', () => setHi(null));
+const ro = new ResizeObserver(draw);
+ro.observe(fig);
+}
+</script>
