@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Dune Part Three seats</title>
-<meta name="claude:search" content="A seat finder for Dune: Part Three showtimes at Cineplex theatres around Toronto. Each upcoming showtime is drawn as a small seat map with the free sweet-spot seats and the best block for a chosen party size highlighted. Filter by IMAX 70mm or IMAX, theatre or city, and open the cinema seat preview for any show. Like a box-office seating chart wall.">
+<meta name="claude:search" content="A seat finder for Dune: Part Three showtimes at Cineplex theatres around Toronto. Each upcoming showtime is drawn as a small seat map with the free sweet-spot seats and the best block for a chosen party size highlighted. Filter by date, IMAX 70mm or IMAX, theatre or city, and open the cinema seat preview for any show. Like a box-office seating chart wall.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -41,6 +41,12 @@ body::before{content:"";position:fixed;inset:0 0 auto 0;height:env(safe-area-ins
 .good{font:600 14px Inter,system-ui,sans-serif;background:var(--bg);color:var(--party);border:2px solid var(--party);border-radius:6px;padding:0 16px;min-height:40px;cursor:pointer}
 .good:hover{background:color-mix(in srgb,var(--party) 10%,var(--bg))}
 .good[aria-pressed=true]{background:var(--party);color:#fff}
+.dates{display:flex;gap:6px;overflow-x:auto;scrollbar-width:thin;margin-top:10px;padding-bottom:2px}
+.dates button{flex:none;font:500 14px/1.15 Inter,system-ui,sans-serif;background:var(--bg);color:var(--ink);border:1px solid var(--mute);border-radius:6px;padding:4px 10px;min-height:44px;cursor:pointer;text-align:center}
+.dates button small{display:block;font-size:12px;color:var(--mute)}
+.dates button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.dates button[aria-pressed=true] small{color:inherit}
+.dates button:focus-visible,.seg button:focus-visible,.good:focus-visible{outline:2px solid var(--good);outline-offset:2px}
 .key{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin-left:auto}
 .key i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
 main.band{padding-block:8px 40px}
@@ -92,7 +98,7 @@ summary{font:600 20px Literata,Georgia,serif;cursor:pointer}
   <button class="good" id="only" aria-pressed="false" title="Only showtimes with a sweet-spot block for my party">Good seats</button>
   <label for="theatre" id="theatreWrap" hidden>Theatre <select id="theatre"></select></label>
   <div class="key"><span><i style="background:var(--party)"></i>Best party block</span><span><i style="background:var(--good)"></i>Sweet-spot seat free</span><span><i style="background:var(--free)"></i>Free</span><span><i style="background:var(--occ)"></i>Taken</span></div>
-</div><div class="wrap cur" id="cur" style="visibility:hidden">&nbsp;</div></div>
+</div><div class="wrap dates" id="dates" role="group" aria-label="Dates"></div><div class="wrap cur" id="cur" style="visibility:hidden">&nbsp;</div></div>
 
 <main class="band"><div class="wrap">
   <div id="out"></div>
@@ -107,7 +113,7 @@ summary{font:600 20px Literata,Georgia,serif;cursor:pointer}
 const D = window.DATA, A = window.SeatAnalysis;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $ = id => document.getElementById(id);
-const st = { party: 5, fmt: 'all', only: false, theatre: 'all', tags: new Set() };
+const st = { party: 5, fmt: 'all', only: false, theatre: 'all', tags: new Set(), dates: new Set() };
 // A tag is one or more experience words; a showtime needs all of them (so 'IMAX' also matches IMAX 70mm).
 const TAGS = ['IMAX 70mm', 'IMAX'];
 const hasTag = (s, t) => t.split(' ').every(w => (' ' + s.experience + ' ').includes(' ' + w + ' '));
@@ -167,7 +173,7 @@ function mapSvg(L, res) {
 
 function render() {
   const now = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16); // local time, like s.start
-  const shows = D.shows.filter(s => s.start.slice(0, 16) >= now && matchT(s) &&(st.fmt === 'all' || fmtOf(s) === st.fmt) && [...st.tags].every(t => hasTag(s, t)));
+  const shows = D.shows.filter(s => s.start.slice(0, 16) >= now && (!st.dates.size || st.dates.has(s.date)) && matchT(s) &&(st.fmt === 'all' || fmtOf(s) === st.fmt) && [...st.tags].every(t => hasTag(s, t)));
   const rows = shows.map(s => {
     const L = D.layouts[s.layoutKey];
     const r = A.analyze(L, s.available, { party: st.party });
@@ -259,6 +265,29 @@ $('tags').addEventListener('click', e => {
 });
 $('only').addEventListener('click', e => { st.only = !st.only; e.currentTarget.setAttribute('aria-pressed', String(st.only)); render(); });
 $('theatre').addEventListener('change', e => { st.theatre = e.target.value; render(); });
+
+// Date chips: none selected = all dates. Picks are remembered per browser.
+{
+  const now = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+  const all = [...new Set(D.shows.filter(s => s.start.slice(0, 16) >= now).map(s => s.date))].sort();
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem('dune-dates')); } catch (e) {}
+  for (const d of (Array.isArray(saved) ? saved : ['2026-12-19', '2026-12-20'])) if (all.includes(d)) st.dates.add(d);
+  const paint = () => {
+    for (const b of $('dates').children) b.setAttribute('aria-pressed', String(b.dataset.d ? st.dates.has(b.dataset.d) : !st.dates.size));
+    try { localStorage.setItem('dune-dates', JSON.stringify([...st.dates])); } catch (e) {}
+  };
+  $('dates').innerHTML = `<button data-d="">All dates<small>${all.length} days</small></button>` +
+    all.map(d => `<button data-d="${esc(d)}">${esc(wk(d))}<small>${esc(md(d))}</small></button>`).join('');
+  $('dates').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    const d = b.dataset.d;
+    if (!d) st.dates.clear(); else if (st.dates.has(d)) st.dates.delete(d); else st.dates.add(d);
+    paint(); render();
+  });
+  paint();
+  $('dates').querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
+}
 render();
 }
 </script>
