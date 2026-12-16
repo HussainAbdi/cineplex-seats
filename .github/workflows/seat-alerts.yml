@@ -18,6 +18,10 @@ on:
         description: Count OK blocks as good for one run (tests a real alert end to end)
         type: boolean
         default: false
+      minutes:
+        description: How long this run watches before starting the next one (for testing the hand-off)
+        type: number
+        default: 340
 
 permissions:
   contents: read
@@ -46,17 +50,18 @@ jobs:
           PARTY: '3'
           TEST: ${{ inputs.test }}
           SIMULATE: ${{ inputs.simulate }}
+          MINUTES: ${{ inputs.minutes || 340 }}
         run: |
           once() { (cd ingest && python alerts.py && mv alerts-input.json ..) && node ingest/alerts.js; }
           if [ "$TEST" = "true" ] || [ "$SIMULATE" = "true" ]; then once; exit $?; fi
-          end=$(( $(date +%s) + 340*60 )); last_refresh=0
+          end=$(( $(date +%s) + MINUTES*60 )); last_refresh=0
           while [ "$(date +%s)" -lt "$end" ]; do
             once || echo "check failed; trying again next round"
             if grep -q '"done": true' alerts-input.json 2>/dev/null; then echo "Watch window over."; exit 0; fi
             if [ $(( $(date +%s) - last_refresh )) -ge 3600 ]; then
               gh workflow run refresh.yml -f refresh=true && last_refresh=$(date +%s) || echo "refresh dispatch failed"
             fi
-            sleep 600
+            left=$(( end - $(date +%s) )); [ "$left" -gt 0 ] && sleep $(( left < 600 ? left : 600 ))
           done
           # Start the next watch unless one is already waiting.
           if [ "$(gh run list -w seat-alerts.yml -s queued --json databaseId -q length)" = "0" ] && \
