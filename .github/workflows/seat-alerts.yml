@@ -11,6 +11,10 @@ on:
         description: Post a test comment with the current status
         type: boolean
         default: false
+      simulate:
+        description: Count OK blocks as good for one run (tests a real alert end to end)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -40,3 +44,4 @@ jobs:
           MENTION: HussainAbdi
           PARTY: '3'
           TEST: ${{ inputs.test }}
+          SIMULATE: ${{ inputs.simulate }}
