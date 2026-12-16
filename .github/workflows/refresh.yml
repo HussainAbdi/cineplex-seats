@@ -2,7 +2,9 @@ name: Refresh seat data
 
 on:
   schedule:
-    - cron: '0 */3 * * *'
+    # Hourly, off the top of the hour: GitHub delays and drops scheduled runs at :00 (the old 3-hourly
+    # schedule was firing about once a day).
+    - cron: '17 * * * *'
   workflow_dispatch:
     inputs:
       refresh:
@@ -19,7 +21,7 @@ permissions:
 
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false  # queue, so a code push never cancels a running refresh
 
 jobs:
   refresh:

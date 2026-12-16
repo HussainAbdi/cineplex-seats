@@ -188,6 +188,7 @@ def build(movie, region, start, end, theatre_ids, *, previous=None):
 
     return {
         "generatedAt": dt.datetime.now(TORONTO).isoformat(timespec="minutes")[:16],
+        "generatedAtUtc": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
         "movie": movie["cineplexFilm"],
         "theatres": theatres,
         "cities": cities,
