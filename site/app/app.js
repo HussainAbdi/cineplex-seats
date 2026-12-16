@@ -25,6 +25,7 @@ document.getElementById('root').innerHTML = `<div class="tbar band" id="tbar" ar
   <p class="crumbs">${crumbs}</p>
   <h1>${esc(M.title)} seat finder${region.label ? ', ' + esc(region.label) : ''}</h1>
   <p class="lede" id="lede">Loading showtimes…</p>
+  <p class="fresh" id="fresh"></p>
   <div class="figs" id="figs"></div>
 </div></header>
 
@@ -279,7 +280,7 @@ function render() {
     groups.get(k).push(x.s);
   }
   $('links').innerHTML = [...groups].map(([k, ss]) => `<div><strong>${esc(k)}</strong><br>${ss.map(s => `<a href="${esc(s.link)}" target="_blank" rel="noopener">${esc(tm(s.start))}</a>`).join(' · ')}</div>`).join('');
-  $('note').textContent = `Seat availability snapshot from ${D.generatedAt.replace('T', ' ')}; past showtimes are hidden. ${M.refresh ? 'Refreshes about every 3 hours.' : 'Frozen snapshot, no longer refreshing.'} Sweet spot = about two-thirds of the way back from the screen and near the centre line. D-BOX and wheelchair seats are not counted.${ROOMS ? ' IMAX rooms use their own rows instead (shown under each cinema): rows start where the middle of the picture is no more than about 25° above eye level (row D in the 70mm and Scotiabank rooms), only in the raised section behind any cross-aisle; good means the middle half of the row, nearest the centre first; companion seats are not counted there. Cinemas are listed best room first.' : ''}`;
+  $('note').textContent = `Seat availability snapshot from ${D.generatedAt.replace('T', ' ')}; past showtimes are hidden. ${M.refresh ? 'Refreshes about every hour.' : 'Frozen snapshot, no longer refreshing.'} Sweet spot = about two-thirds of the way back from the screen and near the centre line. D-BOX and wheelchair seats are not counted.${ROOMS ? ' IMAX rooms use their own rows instead (shown under each cinema): rows start where the middle of the picture is no more than about 25° above eye level (row D in the 70mm and Scotiabank rooms), only in the raised section behind any cross-aisle; good means the middle half of the row, nearest the centre first; companion seats are not counted there. Cinemas are listed best room first.' : ''}`;
 }
 
 $('party').addEventListener('input', e => { const v = Math.max(1, Math.min(12, parseInt(e.target.value, 10) || 1)); st.party = v; render(); });
@@ -322,6 +323,17 @@ $('only').addEventListener('click', e => { st.only = !st.only; e.currentTarget.s
   paint();
   $('dates').querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
 }
+// Last refreshed: when the seat data was pulled and how old it is; flagged once it's over 3 hours old.
+function showFresh() {
+  const g = D.generatedAt, d = g.slice(0, 10), utc = D.generatedAtUtc && Date.parse(D.generatedAtUtc);
+  const mins = utc ? Math.max(0, Math.round((Date.now() - utc) / 60000)) : null;
+  const age = mins == null ? '' : mins < 60 ? ` (${mins} min ago)` : ` (${Math.floor(mins / 60)} h ${mins % 60} min ago)`;
+  const stale = M.refresh && mins != null && mins > 180;
+  $('fresh').textContent = `${M.refresh ? 'Seats last refreshed' : 'Frozen snapshot from'} ${wk(d)} ${md(d)}, ${tm(g)}${age}${stale ? '. May be out of date' : ''}`;
+  $('fresh').classList.toggle('stale', stale);
+}
 render();
 updatePin();
+showFresh();
+setInterval(showFresh, 60000);
 })();
