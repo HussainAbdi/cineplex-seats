@@ -2,9 +2,10 @@ name: Seat alerts
 
 # Watches the #1-3 Dune rooms (Square One, Vaughan, Scotiabank) for good seats on Sat/Sun and comments on
 # issue #15 (mentioning you) when a show newly has a good block.
-# GitHub's scheduler barely fires for this repo, so a run keeps itself going: it checks every 10 minutes for
-# about 5h40m, triggers the seat-data refresh hourly, then starts the next run. It stops after Sun Dec 20.
-# Test / simulate runs do a single check.
+# GitHub's scheduler barely fires for this repo, so the watch keeps itself going: each run checks every 10 minutes
+# for about 5h40m and triggers the seat-data refresh hourly. As soon as it starts, it queues the next run, which
+# GitHub holds until this one ends, however it ends (finished, failed, timed out or cancelled). Stops after Sun Dec 20.
+# Test / simulate runs do a single check, in their own group so they never bump the queued watch.
 on:
   schedule:
     - cron: '7,22,37,52 * * * *'   # backup only, in case the chain ever stops
@@ -19,7 +20,7 @@ on:
         type: boolean
         default: false
       minutes:
-        description: How long this run watches before starting the next one (for testing the hand-off)
+        description: How long this run watches before the queued next run takes over (for testing the hand-off)
         type: number
         default: 340
 
@@ -29,7 +30,7 @@ permissions:
   actions: write
 
 concurrency:
-  group: seat-alerts
+  group: seat-alerts-${{ (inputs.test || inputs.simulate) && 'test' || 'watch' }}
   cancel-in-progress: false
 
 jobs:
@@ -52,19 +53,24 @@ jobs:
           SIMULATE: ${{ inputs.simulate }}
           MINUTES: ${{ inputs.minutes || 340 }}
         run: |
-          once() { (cd ingest && python alerts.py && mv alerts-input.json ..) && node ingest/alerts.js; }
-          if [ "$TEST" = "true" ] || [ "$SIMULATE" = "true" ]; then once; exit $?; fi
+          check() { timeout 240 bash -c '(cd ingest && python alerts.py && mv alerts-input.json ..) && node ingest/alerts.js'; }
+          if [ "$TEST" = "true" ] || [ "$SIMULATE" = "true" ]; then check; exit $?; fi
+          # Keep one next watch queued behind this run, so the chain never depends on this run finishing.
+          ensure_next() {
+            waiting=$(timeout 60 gh run list -w seat-alerts.yml --json status \
+              -q '[.[] | select(.status != "completed" and .status != "in_progress")] | length') || return 0
+            if [ "$waiting" = "0" ]; then
+              timeout 60 gh workflow run seat-alerts.yml && echo "Queued the next watch." || echo "couldn't queue the next watch; retrying next round"
+            fi
+          }
           end=$(( $(date +%s) + MINUTES*60 )); last_refresh=0
           while [ "$(date +%s)" -lt "$end" ]; do
-            once || echo "check failed; trying again next round"
+            check || echo "check failed; trying again next round"
             if grep -q '"done": true' alerts-input.json 2>/dev/null; then echo "Watch window over."; exit 0; fi
+            ensure_next
             if [ $(( $(date +%s) - last_refresh )) -ge 3600 ]; then
-              gh workflow run refresh.yml -f refresh=true && last_refresh=$(date +%s) || echo "refresh dispatch failed"
+              timeout 60 gh workflow run refresh.yml -f refresh=true && last_refresh=$(date +%s) || echo "refresh dispatch failed"
             fi
             left=$(( end - $(date +%s) )); [ "$left" -gt 0 ] && sleep $(( left < 600 ? left : 600 ))
           done
-          # Start the next watch unless one is already waiting.
-          if [ "$(gh run list -w seat-alerts.yml -s queued --json databaseId -q length)" = "0" ] && \
-             [ "$(gh run list -w seat-alerts.yml -s pending --json databaseId -q length)" = "0" ]; then
-            gh workflow run seat-alerts.yml
-          fi
+          echo "Done; the queued watch takes over."
