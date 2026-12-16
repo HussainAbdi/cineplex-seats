@@ -25,6 +25,7 @@ const when = s => {
   return `${d.toLocaleDateString('en-CA', { weekday: 'short', month: 'short', day: 'numeric' })}, ${(h + 11) % 12 + 1}:${String(m).padStart(2, '0')}${h < 12 ? 'am' : 'pm'}`;
 };
 const MARK = /<!-- seat-alerts-state:(.*?) -->/s;
+const BEAT = /<!-- seat-alerts-checked:[^>]*-->.*$/m;
 
 (async () => {
   const input = JSON.parse(fs.readFileSync('alerts-input.json', 'utf8'));
@@ -53,9 +54,14 @@ const MARK = /<!-- seat-alerts-state:(.*?) -->/s;
     await api('POST', `/issues/${ISSUE}/comments`, { body: `@${MENTION} Test alert: if this reached your phone, seat alerts work.\n\nRight now (blocks of ${PARTY}):\n${status || '- nothing watched'}` });
     console.log('Posted test comment.');
   }
-  if (JSON.stringify(now) !== JSON.stringify(prev)) {
-    const state = `<!-- seat-alerts-state:${JSON.stringify(now)} -->`;
-    const body = m ? issue.body.replace(MARK, state) : `${issue.body || ''}\n\n${state}`;
-    await api('PATCH', `/issues/${ISSUE}`, { body });
-  }
+  // Save state, and stamp every successful check so anyone can see the watch is alive.
+  const at = new Date(), nGood = rows.filter(x => x.good).length;
+  const t = at.toLocaleString('en-US', { timeZone: 'America/Toronto', weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+  const beat = `<!-- seat-alerts-checked:${at.toISOString()} -->_Last check: ${t} Toronto time · ${rows.length} shows, ${nGood ? nGood + ' with good seats' : 'none with good seats yet'}_`;
+  const state = `<!-- seat-alerts-state:${JSON.stringify(now)} -->`;
+  let body = issue.body || '';
+  body = m ? body.replace(MARK, () => state) : `${body}\n\n${state}`;
+  body = BEAT.test(body) ? body.replace(BEAT, () => beat) : body.includes('\n---\n') ? body.replace('\n---\n', () => `\n${beat}\n\n---\n`) : `${beat}\n\n${body}`;
+  if (body !== issue.body) await api('PATCH', `/issues/${ISSUE}`, { body });
+  console.log(beat);
 })().catch(e => { console.error(e); process.exit(1); });
