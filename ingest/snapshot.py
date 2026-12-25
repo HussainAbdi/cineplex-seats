@@ -274,5 +274,13 @@ def main():
         print(f"wrote {out.relative_to(SITE.parent)}: {len(data['shows'])} shows, {out.stat().st_size / 1e6:.1f} MB", flush=True)
 
 
+BLOCKED = 3  # exit code: Cineplex refused the seat checks (the workflow keeps the last published data)
+
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except urllib.error.HTTPError as e:
+        if e.code == 403 and "seat-availability" in (e.url or ""):
+            print("Cineplex refused the seat checks (HTTP 403, its bot block); nothing written.", flush=True)
+            sys.exit(BLOCKED)
+        raise
